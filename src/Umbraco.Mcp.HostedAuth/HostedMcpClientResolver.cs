@@ -116,12 +116,18 @@ public static class HostedMcpClientResolver
             ?? $"Umbraco {Capitalize(product.Key)} {Capitalize(variant)} MCP Worker";
 
         IReadOnlyList<string> origins = over?.Origins
-            ?? EnvironmentLabels
-                .Select(label => $"https://{product.Key}.{variant}.{major}.{label}{Zone}")
-                .ToArray();
+            ?? ConventionOrigins(product, variant, major);
 
         return new ResolvedMcpClient(clientId, displayName, origins);
     }
+
+    private static string[] ConventionOrigins(ProductDefinition product, string variant, int major)
+        => EnvironmentLabels
+            .Select(label => $"https://{product.Key}.{variant}.{major}.{label}{Zone}")
+            .Concat(ProductCatalog.Routers
+                .Where(router => router.ProductKey == product.Key && router.Variant == variant)
+                .SelectMany(router => router.Origins))
+            .ToArray();
 
     private static string Capitalize(string value)
         => value.Length == 0 ? value : char.ToUpperInvariant(value[0]) + value[1..];
