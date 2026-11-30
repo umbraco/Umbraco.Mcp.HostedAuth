@@ -18,8 +18,9 @@ namespace Umbraco.Mcp.HostedAuth;
 /// Wires the hosted MCP worker auth glue into Umbraco: registers the configured
 /// workers as OpenIddict clients, installs the cold-start SSO short-circuit
 /// (Cloud mode only), and swaps the built-in login-token-revocation for an
-/// MCP-aware one. Driven by the <c>HostedMcp</c> configuration section; a no-op
-/// when disabled or unconfigured.
+/// MCP-aware one. Driven by the <c>HostedMcp</c> configuration section. When
+/// disabled, the only thing it does is remove previously registered MCP clients
+/// (see <see cref="RemoveHostedMcpClientsHandler"/>).
 /// </summary>
 public sealed class HostedMcpComposer : IComposer
 {
@@ -39,14 +40,20 @@ public sealed class HostedMcpComposer : IComposer
             builder.Config.GetSection(HostedMcpOptions.SectionName).Get<HostedMcpOptions>()
             ?? new HostedMcpOptions();
 
-        if (!options.Enabled)
-        {
-            logger.LogInformation("[HostedMcp] Disabled via configuration; skipping registration.");
-            return;
-        }
-
         builder.Services.Configure<HostedMcpOptions>(
             builder.Config.GetSection(HostedMcpOptions.SectionName));
+
+        if (!options.Enabled)
+        {
+            // Disabled is a kill switch, not just "stop registering": clients
+            // from an earlier enabled startup would otherwise stay in the
+            // database and keep issuing tokens. Remove them on startup.
+            logger.LogInformation(
+                "[HostedMcp] Disabled via configuration; removing any registered MCP clients on startup.");
+            builder.AddNotificationAsyncHandler<UmbracoApplicationStartingNotification,
+                RemoveHostedMcpClientsHandler>();
+            return;
+        }
 
         builder.Services.AddSingleton<CloudAliasProvider>();
         builder.Services.AddSingleton<HostedMcpModeResolver>();
