@@ -116,11 +116,26 @@ public static class HostedMcpClientResolver
             ?? $"Umbraco {Capitalize(product.Key)} {Capitalize(variant)} MCP Worker";
 
         IReadOnlyList<string> origins = over?.Origins
-            ?? EnvironmentLabels
-                .Select(label => $"https://{product.Key}.{variant}.{major}.{label}{Zone}")
-                .ToArray();
+            ?? ConventionOrigins(product, variant, major);
 
         return new ResolvedMcpClient(clientId, displayName, origins);
+    }
+
+    private static string[] ConventionOrigins(ProductDefinition product, string variant, int major)
+    {
+        IEnumerable<string> origins = EnvironmentLabels
+            .Select(label => $"https://{product.Key}.{variant}.{major}.{label}{Zone}");
+
+        // Version-independent router (e.g. editor.mcp.umbraco.ai /
+        // editor.dev.mcp.umbraco.ai): it sends login to this worker, but the
+        // callback comes back to the router's own origin.
+        if (product.RouterHosts?.TryGetValue(variant, out string? routerHost) == true)
+        {
+            origins = origins.Concat(EnvironmentLabels
+                .Select(label => $"https://{routerHost}.{label}{Zone}"));
+        }
+
+        return origins.ToArray();
     }
 
     private static string Capitalize(string value)
