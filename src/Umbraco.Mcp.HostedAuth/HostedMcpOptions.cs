@@ -7,8 +7,8 @@ namespace Umbraco.Mcp.HostedAuth;
 /// <remarks>
 /// In <see cref="HostedMcpMode.Cloud"/>, which clients get registered is driven
 /// by <b>installed-package detection</b> (see <see cref="ProductCatalog"/>): the
-/// CMS baseline is always registered, and Commerce/Engage/Workflow are
-/// registered when their packages are present. The <see cref="Products"/> map is
+/// CMS baseline is always registered, and Commerce/Engage/Workflow/Forms/Automate
+/// are registered when their packages are present. The <see cref="Products"/> map is
 /// for <b>overrides only</b> — forcing a product on/off or customising a
 /// specific client. In <see cref="HostedMcpMode.SelfHosted"/>, <see cref="Clients"/>
 /// is the explicit list of clients to register instead.
@@ -19,9 +19,10 @@ public sealed class HostedMcpOptions
     public const string SectionName = "HostedMcp";
 
     /// <summary>
-    /// Master switch. When <c>false</c> the composer is a no-op: no clients are
-    /// registered, the SSO short-circuit is not installed and the built-in
-    /// concurrent-login revoke handler is left untouched.
+    /// Master switch. When <c>false</c>, startup <b>deletes</b> every hosted MCP
+    /// client this package could have registered (and with them their tokens),
+    /// no clients are registered, the SSO short-circuit is not installed and the
+    /// built-in concurrent-login revoke handler is left untouched.
     /// </summary>
     public bool Enabled { get; set; } = true;
 
@@ -119,7 +120,8 @@ public sealed class ClientOverrideOptions
 
     /// <summary>
     /// Explicit worker origins. When set, replaces the convention-derived list
-    /// (<c>https://{product}.{variant}.{major}.[dev.]mcp.umbraco.ai</c>).
+    /// (<c>https://{product}.{variant}.{major}.[dev.]mcp.umbraco.ai</c>, plus any
+    /// <see cref="ProductCatalog.Routers"/> origins for this client).
     /// </summary>
     public string[]? Origins { get; set; }
 }
