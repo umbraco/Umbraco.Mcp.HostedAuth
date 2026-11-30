@@ -22,6 +22,18 @@ public sealed record ProductDefinition(
     IReadOnlyList<string> Variants);
 
 /// <summary>
+/// A router worker that sits in front of several MCP workers and hands login to
+/// one product's client. Its origins are added to that client's origins.
+/// </summary>
+/// <param name="ProductKey">The product whose client the router logs in with.</param>
+/// <param name="Variant">The variant whose client the router logs in with.</param>
+/// <param name="Origins">The router's fixed origins (prod and dev).</param>
+public sealed record RouterDefinition(
+    string ProductKey,
+    string Variant,
+    IReadOnlyList<string> Origins);
+
+/// <summary>
 /// The built-in catalog of Umbraco products that expose hosted MCP workers.
 /// Detection is by installed NuGet package; registration for a detected product
 /// can still be forced on/off or its clients overridden via configuration.
@@ -31,12 +43,33 @@ public static class ProductCatalog
     // Start simple: every product exposes the same editor + developer variants.
     private static readonly string[] DefaultVariants = ["editor", "developer"];
 
+    // Products whose standalone worker is a single developer MCP (no editor
+    // MCP). Their tools also reach editors through the combined editor router,
+    // which logs in with the CMS editor client, so no editor client is needed.
+    private static readonly string[] DeveloperOnly = ["developer"];
+
     public static readonly IReadOnlyList<ProductDefinition> Products =
     [
         new ProductDefinition("cms", LibraryPrefix: null, DefaultVariants),        // always on
         new ProductDefinition("commerce", "Umbraco.Commerce", DefaultVariants),
         new ProductDefinition("engage", "Umbraco.Engage", DefaultVariants),
         new ProductDefinition("workflow", "Umbraco.Workflow", DefaultVariants),
+        new ProductDefinition("forms", "Umbraco.Forms", DeveloperOnly),
+        new ProductDefinition("automate", "Umbraco.Automate", DeveloperOnly),
+    ];
+
+    /// <summary>
+    /// Router workers. The combined editor router serves the CMS editor, Forms,
+    /// Engage and Automate tools for every Umbraco major, and logs in through the
+    /// CMS editor client, so its callbacks must be allowed on that client.
+    /// </summary>
+    public static readonly IReadOnlyList<RouterDefinition> Routers =
+    [
+        new RouterDefinition("cms", "editor",
+        [
+            "https://editor.mcp.umbraco.ai",
+            "https://editor.dev.mcp.umbraco.ai",
+        ]),
     ];
 }
 
