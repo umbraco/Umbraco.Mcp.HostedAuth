@@ -120,8 +120,8 @@ public sealed class ClientOverrideOptions
 
     /// <summary>
     /// Explicit worker origins. When set, replaces the convention-derived list
-    /// (<c>https://{product}.{variant}.{major}.[dev.]mcp.umbraco.ai</c>, plus the
-    /// router origin for variants behind a router, e.g. <c>https://editor.[dev.]mcp.umbraco.ai</c>).
+    /// (<c>https://{product}.{variant}.{major}.[dev.]mcp.umbraco.ai</c>, plus any
+    /// <see cref="ProductCatalog.Routers"/> origins for this client).
     /// </summary>
     public string[]? Origins { get; set; }
 }
