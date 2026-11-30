@@ -57,7 +57,8 @@ Existing Cloud projects need no config change — `Auto` already resolves to
 
 Registration is **driven by installed packages** — you don't list clients. On
 startup the package walks a built-in catalog and registers a client per variant
-(`editor` + `developer`) for every product present:
+(`editor` + `developer`, or just `developer` for products whose worker is a
+single developer MCP) for every product present:
 
 | Product | Registered when | Clients |
 |---|---|---|
@@ -65,6 +66,8 @@ startup the package walks a built-in catalog and registers a client per variant
 | Commerce | `Umbraco.Commerce*` package installed | `umbraco-commerce-editor-mcp-hosted`, `umbraco-commerce-developer-mcp-hosted` |
 | Engage | `Umbraco.Engage*` package installed | `umbraco-engage-editor-mcp-hosted`, `umbraco-engage-developer-mcp-hosted` |
 | Workflow | `Umbraco.Workflow*` package installed | `umbraco-workflow-editor-mcp-hosted`, `umbraco-workflow-developer-mcp-hosted` |
+| Forms | `Umbraco.Forms*` package installed | `umbraco-forms-developer-mcp-hosted` |
+| Automate | `Umbraco.Automate*` package installed | `umbraco-automate-developer-mcp-hosted` |
 
 Detection reads the app's dependency context (`.deps.json`), so it reflects what
 is actually installed regardless of assembly load order.
@@ -122,7 +125,7 @@ carve-out) works exactly as it does on Cloud.
 
 | Key | Default | Notes |
 |---|---|---|
-| `Enabled` | `true` | Master switch; `false` makes the package a no-op. |
+| `Enabled` | `true` | Master switch; `false` turns the package off **and deletes its clients** on startup. See [Disabling and uninstalling](#disabling-and-uninstalling). |
 | `Mode` | `Auto` | `Auto` \| `Cloud` \| `SelfHosted`. See [Mode](#mode). |
 | `AccessTokenLifetime` | `01:00:00` | Per-client access-token lifetime. |
 | `RefreshTokenLifetime` | `08:00:00` | Per-client refresh-token lifetime. |
@@ -141,8 +144,12 @@ not configurable — the first two are fixed and the alias is read from
 ## Derived URLs (Cloud)
 
 For each client, origins are `https://{key}.{variant}.{major}.[dev.]mcp.umbraco.ai`
-(prod + dev — both are always registered), and per origin the redirect/logout
-URIs are:
+(prod + dev — both are always registered). The CMS editor client
+(`umbraco-cms-editor-mcp-hosted`) also gets the version-independent editor
+router's origins, `https://editor.mcp.umbraco.ai` and
+`https://editor.dev.mcp.umbraco.ai`, because the router hands login to the CMS
+editor worker but receives the callback on its own host. Per origin the
+redirect/logout URIs are:
 
 - `{origin}/callback` and `{origin}/callback/{alias}`
 - `{origin}/logout-callback` and `{origin}/logout-callback/{alias}`
@@ -181,6 +188,51 @@ tokens.
 Client registration is **idempotent** — existing OpenIddict clients are updated
 in place (preserving the application id and any live refresh tokens), so warm
 restarts don't sever active MCP sessions.
+
+## Disabling and uninstalling
+
+The MCP clients live in Umbraco's database (the OpenIddict tables), not in
+the package. Umbraco's authorize endpoint accepts any registered client, so
+**while those clients exist, hosted MCP keeps working** — even if the package
+is no longer running.
+
+To turn hosted MCP off, set `HostedMcp:Enabled` to `false` and restart:
+
+```json
+{ "HostedMcp": { "Enabled": false } }
+```
+
+or, as an environment variable (e.g. per environment on Umbraco Cloud):
+
+```
+HostedMcp__Enabled=false
+```
+
+On startup the package then deletes every MCP client it could have
+registered — the `umbraco-{product}-{variant}-mcp-hosted` convention ids for
+every product, plus any `ClientId` overrides and self-hosted `Clients[]` in
+config — along with their tokens. Existing MCP sessions end and no new ones
+can start. The log shows `[HostedMcp] Disabled: removed MCP OAuth client …`
+for each one. Setting `Enabled` back to `true` re-registers them on the next
+start.
+
+Keep any `ClientId` overrides / `Clients[]` entries in config while disabled:
+only ids the package knows about are removed.
+
+### Uninstalling
+
+Removing the package does **not** remove its clients — once it's gone, no code
+runs to clean up. Uninstall in this order:
+
+1. Set `HostedMcp:Enabled` to `false` and deploy/restart, on **every**
+   environment. Check the log for the `removed MCP OAuth client` lines.
+2. Remove the `Umbraco.Mcp.HostedAuth` package reference and deploy.
+
+If the package was already removed without step 1, either reinstall it with
+`Enabled: false`, start once, then remove it again; or delete the
+`*-mcp-hosted` applications (and their tokens) from the
+`umbracoOpenIddictApplications` / `umbracoOpenIddictTokens` tables by hand —
+back up the database first.
 
 ## Releasing
 

@@ -67,6 +67,45 @@ public static class HostedMcpClientResolver
         return clients;
     }
 
+    /// <summary>
+    /// Every client id this package could have registered, regardless of mode,
+    /// installed-package detection or per-product on/off overrides: the
+    /// convention id and any configured override for every catalog product and
+    /// variant, plus the explicit self-hosted <see cref="HostedMcpOptions.Clients"/>.
+    /// Used to clean up when the package is disabled.
+    /// </summary>
+    public static IReadOnlySet<string> AllKnownClientIds(HostedMcpOptions options)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (ProductDefinition product in ProductCatalog.Products)
+        {
+            options.Products.TryGetValue(product.Key, out ProductOverrideOptions? productOverride);
+
+            foreach (string variant in product.Variants)
+            {
+                ids.Add($"umbraco-{product.Key}-{variant}-mcp-hosted");
+
+                ClientOverrideOptions? clientOverride = null;
+                productOverride?.Clients.TryGetValue(variant, out clientOverride);
+                if (!string.IsNullOrWhiteSpace(clientOverride?.ClientId))
+                {
+                    ids.Add(clientOverride.ClientId);
+                }
+            }
+        }
+
+        foreach (SelfHostedClientOptions client in options.Clients)
+        {
+            if (!string.IsNullOrWhiteSpace(client.ClientId))
+            {
+                ids.Add(client.ClientId);
+            }
+        }
+
+        return ids;
+    }
+
     private static ResolvedMcpClient ResolveClient(
         ProductDefinition product, string variant, int major, ClientOverrideOptions? over)
     {
@@ -77,12 +116,18 @@ public static class HostedMcpClientResolver
             ?? $"Umbraco {Capitalize(product.Key)} {Capitalize(variant)} MCP Worker";
 
         IReadOnlyList<string> origins = over?.Origins
-            ?? EnvironmentLabels
-                .Select(label => $"https://{product.Key}.{variant}.{major}.{label}{Zone}")
-                .ToArray();
+            ?? ConventionOrigins(product, variant, major);
 
         return new ResolvedMcpClient(clientId, displayName, origins);
     }
+
+    private static string[] ConventionOrigins(ProductDefinition product, string variant, int major)
+        => EnvironmentLabels
+            .Select(label => $"https://{product.Key}.{variant}.{major}.{label}{Zone}")
+            .Concat(ProductCatalog.Routers
+                .Where(router => router.ProductKey == product.Key && router.Variant == variant)
+                .SelectMany(router => router.Origins))
+            .ToArray();
 
     private static string Capitalize(string value)
         => value.Length == 0 ? value : char.ToUpperInvariant(value[0]) + value[1..];
