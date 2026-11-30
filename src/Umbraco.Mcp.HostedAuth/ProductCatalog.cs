@@ -43,25 +43,19 @@ public static class ProductCatalog
     // Start simple: every product exposes the same editor + developer variants.
     private static readonly string[] DefaultVariants = ["editor", "developer"];
 
-    // Products whose standalone worker is a single developer MCP (no editor
-    // MCP). Their tools also reach editors through the combined editor router,
-    // which logs in with the CMS editor client, so no editor client is needed.
-    private static readonly string[] DeveloperOnly = ["developer"];
-
     public static readonly IReadOnlyList<ProductDefinition> Products =
     [
         new ProductDefinition("cms", LibraryPrefix: null, DefaultVariants),        // always on
         new ProductDefinition("commerce", "Umbraco.Commerce", DefaultVariants),
         new ProductDefinition("engage", "Umbraco.Engage", DefaultVariants),
         new ProductDefinition("workflow", "Umbraco.Workflow", DefaultVariants),
-        new ProductDefinition("forms", "Umbraco.Forms", DeveloperOnly),
-        new ProductDefinition("automate", "Umbraco.Automate", DeveloperOnly),
+        new ProductDefinition("forms", "Umbraco.Forms", DefaultVariants),
+        new ProductDefinition("automate", "Umbraco.Automate", DefaultVariants),
     ];
 
     /// <summary>
-    /// Router workers. The combined editor router serves the CMS editor, Forms,
-    /// Engage and Automate tools for every Umbraco major, and logs in through the
-    /// CMS editor client, so its callbacks must be allowed on that client.
+    /// Router workers and the client each one logs in through. The editor router
+    /// logs in through the CMS editor client, so its callbacks are allowed there.
     /// </summary>
     public static readonly IReadOnlyList<RouterDefinition> Routers =
     [
