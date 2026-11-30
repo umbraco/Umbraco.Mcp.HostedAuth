@@ -58,7 +58,8 @@ Existing Cloud projects need no config change — `Auto` already resolves to
 
 Registration is **driven by installed packages** — you don't list clients. On
 startup the package walks a built-in catalog and registers a client per variant
-(`editor` + `developer`) for every product present:
+(`editor` + `developer`, or just `developer` for products whose worker is a
+single developer MCP) for every product present:
 
 | Product | Registered when | Clients |
 |---|---|---|
@@ -66,6 +67,8 @@ startup the package walks a built-in catalog and registers a client per variant
 | Commerce | `Umbraco.Commerce*` package installed | `umbraco-commerce-editor-mcp-hosted`, `umbraco-commerce-developer-mcp-hosted` |
 | Engage | `Umbraco.Engage*` package installed | `umbraco-engage-editor-mcp-hosted`, `umbraco-engage-developer-mcp-hosted` |
 | Workflow | `Umbraco.Workflow*` package installed | `umbraco-workflow-editor-mcp-hosted`, `umbraco-workflow-developer-mcp-hosted` |
+| Forms | `Umbraco.Forms*` package installed | `umbraco-forms-developer-mcp-hosted` |
+| Automate | `Umbraco.Automate*` package installed | `umbraco-automate-developer-mcp-hosted` |
 
 Detection reads the app's dependency context (`.deps.json`), so it reflects what
 is actually installed regardless of assembly load order.
@@ -142,8 +145,12 @@ not configurable — the first two are fixed and the alias is read from
 ## Derived URLs (Cloud)
 
 For each client, origins are `https://{key}.{variant}.{major}.[dev.]mcp.umbraco.ai`
-(prod + dev — both are always registered), and per origin the redirect/logout
-URIs are:
+(prod + dev — both are always registered). The CMS editor client
+(`umbraco-cms-editor-mcp-hosted`) also gets the version-independent editor
+router's origins, `https://editor.mcp.umbraco.ai` and
+`https://editor.dev.mcp.umbraco.ai`, because the router hands login to the CMS
+editor worker but receives the callback on its own host. Per origin the
+redirect/logout URIs are:
 
 - `{origin}/callback` and `{origin}/callback/{alias}`
 - `{origin}/logout-callback` and `{origin}/logout-callback/{alias}`

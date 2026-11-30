@@ -7,8 +7,8 @@ namespace Umbraco.Mcp.HostedAuth;
 /// <remarks>
 /// In <see cref="HostedMcpMode.Cloud"/>, which clients get registered is driven
 /// by <b>installed-package detection</b> (see <see cref="ProductCatalog"/>): the
-/// CMS baseline is always registered, and Commerce/Engage/Workflow are
-/// registered when their packages are present. The <see cref="Products"/> map is
+/// CMS baseline is always registered, and Commerce/Engage/Workflow/Forms/Automate
+/// are registered when their packages are present. The <see cref="Products"/> map is
 /// for <b>overrides only</b> — forcing a product on/off or customising a
 /// specific client. In <see cref="HostedMcpMode.SelfHosted"/>, <see cref="Clients"/>
 /// is the explicit list of clients to register instead.
@@ -120,7 +120,8 @@ public sealed class ClientOverrideOptions
 
     /// <summary>
     /// Explicit worker origins. When set, replaces the convention-derived list
-    /// (<c>https://{product}.{variant}.{major}.[dev.]mcp.umbraco.ai</c>).
+    /// (<c>https://{product}.{variant}.{major}.[dev.]mcp.umbraco.ai</c>, plus the
+    /// router origin for variants behind a router, e.g. <c>https://editor.[dev.]mcp.umbraco.ai</c>).
     /// </summary>
     public string[]? Origins { get; set; }
 }
