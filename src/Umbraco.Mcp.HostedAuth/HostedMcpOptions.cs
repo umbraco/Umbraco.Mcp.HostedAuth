@@ -19,9 +19,10 @@ public sealed class HostedMcpOptions
     public const string SectionName = "HostedMcp";
 
     /// <summary>
-    /// Master switch. When <c>false</c> the composer is a no-op: no clients are
-    /// registered, the SSO short-circuit is not installed and the built-in
-    /// concurrent-login revoke handler is left untouched.
+    /// Master switch. When <c>false</c>, startup <b>deletes</b> every hosted MCP
+    /// client this package could have registered (and with them their tokens),
+    /// no clients are registered, the SSO short-circuit is not installed and the
+    /// built-in concurrent-login revoke handler is left untouched.
     /// </summary>
     public bool Enabled { get; set; } = true;
 

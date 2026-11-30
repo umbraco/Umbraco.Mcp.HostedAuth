@@ -123,7 +123,7 @@ carve-out) works exactly as it does on Cloud.
 
 | Key | Default | Notes |
 |---|---|---|
-| `Enabled` | `true` | Master switch; `false` makes the package a no-op. |
+| `Enabled` | `true` | Master switch; `false` turns the package off **and deletes its clients** on startup. See [Disabling and uninstalling](#disabling-and-uninstalling). |
 | `Mode` | `Auto` | `Auto` \| `Cloud` \| `SelfHosted`. See [Mode](#mode). |
 | `AccessTokenLifetime` | `01:00:00` | Per-client access-token lifetime. |
 | `RefreshTokenLifetime` | `08:00:00` | Per-client refresh-token lifetime. |
@@ -182,6 +182,51 @@ tokens.
 Client registration is **idempotent** — existing OpenIddict clients are updated
 in place (preserving the application id and any live refresh tokens), so warm
 restarts don't sever active MCP sessions.
+
+## Disabling and uninstalling
+
+The MCP clients live in Umbraco's database (the OpenIddict tables), not in
+the package. Umbraco's authorize endpoint accepts any registered client, so
+**while those clients exist, hosted MCP keeps working** — even if the package
+is no longer running.
+
+To turn hosted MCP off, set `HostedMcp:Enabled` to `false` and restart:
+
+```json
+{ "HostedMcp": { "Enabled": false } }
+```
+
+or, as an environment variable (e.g. per environment on Umbraco Cloud):
+
+```
+HostedMcp__Enabled=false
+```
+
+On startup the package then deletes every MCP client it could have
+registered — the `umbraco-{product}-{variant}-mcp-hosted` convention ids for
+every product, plus any `ClientId` overrides and self-hosted `Clients[]` in
+config — along with their tokens. Existing MCP sessions end and no new ones
+can start. The log shows `[HostedMcp] Disabled: removed MCP OAuth client …`
+for each one. Setting `Enabled` back to `true` re-registers them on the next
+start.
+
+Keep any `ClientId` overrides / `Clients[]` entries in config while disabled:
+only ids the package knows about are removed.
+
+### Uninstalling
+
+Removing the package does **not** remove its clients — once it's gone, no code
+runs to clean up. Uninstall in this order:
+
+1. Set `HostedMcp:Enabled` to `false` and deploy/restart, on **every**
+   environment. Check the log for the `removed MCP OAuth client` lines.
+2. Remove the `Umbraco.Mcp.HostedAuth` package reference and deploy.
+
+If the package was already removed without step 1, either reinstall it with
+`Enabled: false`, start once, then remove it again; or delete the
+`*-mcp-hosted` applications (and their tokens) from the
+`umbracoOpenIddictApplications` / `umbracoOpenIddictTokens` tables by hand —
+back up the database first.
 
 ## Releasing
 
