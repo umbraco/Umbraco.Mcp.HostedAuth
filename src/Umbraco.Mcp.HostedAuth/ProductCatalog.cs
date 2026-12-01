@@ -15,7 +15,11 @@ namespace Umbraco.Mcp.HostedAuth;
 /// installed (e.g. <c>Umbraco.Commerce</c>). <c>null</c> means the product is
 /// always considered installed (the CMS baseline).
 /// </param>
-/// <param name="Variants">The MCP worker variants this product exposes.</param>
+/// <param name="Variants">
+/// The MCP worker variants this product exposes. Empty means the product has a
+/// single MCP with no variant in its name (<c>umbraco-forms-mcp-hosted</c> /
+/// <c>forms.18.mcp.umbraco.ai</c>).
+/// </param>
 public sealed record ProductDefinition(
     string Key,
     string? LibraryPrefix,
@@ -43,10 +47,8 @@ public static class ProductCatalog
     // Start simple: every product exposes the same editor + developer variants.
     private static readonly string[] DefaultVariants = ["editor", "developer"];
 
-    // Products whose standalone worker is a single developer MCP (no editor
-    // MCP). Their tools also reach editors through the combined editor router,
-    // which logs in with the CMS editor client, so no editor client is needed.
-    private static readonly string[] DeveloperOnly = ["developer"];
+    // Products with a single MCP, not separate editor and developer ones.
+    private static readonly string[] SingleMcp = [];
 
     public static readonly IReadOnlyList<ProductDefinition> Products =
     [
@@ -54,8 +56,8 @@ public static class ProductCatalog
         new ProductDefinition("commerce", "Umbraco.Commerce", DefaultVariants),
         new ProductDefinition("engage", "Umbraco.Engage", DefaultVariants),
         new ProductDefinition("workflow", "Umbraco.Workflow", DefaultVariants),
-        new ProductDefinition("forms", "Umbraco.Forms", DeveloperOnly),
-        new ProductDefinition("automate", "Umbraco.Automate", DeveloperOnly),
+        new ProductDefinition("forms", "Umbraco.Forms", SingleMcp),
+        new ProductDefinition("automate", "Umbraco.Automate", SingleMcp),
     ];
 
     /// <summary>

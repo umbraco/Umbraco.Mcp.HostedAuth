@@ -58,8 +58,8 @@ Existing Cloud projects need no config change — `Auto` already resolves to
 
 Registration is **driven by installed packages** — you don't list clients. On
 startup the package walks a built-in catalog and registers a client per variant
-(`editor` + `developer`, or just `developer` for products whose worker is a
-single developer MCP) for every product present:
+(`editor` + `developer`) for every product present. Forms and Automate have a
+single MCP, so they get one client with no variant in its name:
 
 | Product | Registered when | Clients |
 |---|---|---|
@@ -67,8 +67,8 @@ single developer MCP) for every product present:
 | Commerce | `Umbraco.Commerce*` package installed | `umbraco-commerce-editor-mcp-hosted`, `umbraco-commerce-developer-mcp-hosted` |
 | Engage | `Umbraco.Engage*` package installed | `umbraco-engage-editor-mcp-hosted`, `umbraco-engage-developer-mcp-hosted` |
 | Workflow | `Umbraco.Workflow*` package installed | `umbraco-workflow-editor-mcp-hosted`, `umbraco-workflow-developer-mcp-hosted` |
-| Forms | `Umbraco.Forms*` package installed | `umbraco-forms-developer-mcp-hosted` |
-| Automate | `Umbraco.Automate*` package installed | `umbraco-automate-developer-mcp-hosted` |
+| Forms | `Umbraco.Forms*` package installed | `umbraco-forms-mcp-hosted` |
+| Automate | `Umbraco.Automate*` package installed | `umbraco-automate-mcp-hosted` |
 
 Detection reads the app's dependency context (`.deps.json`), so it reflects what
 is actually installed regardless of assembly load order.
@@ -138,6 +138,9 @@ carve-out) works exactly as it does on Cloud.
 | `Products.{key}.Clients.{variant}.DisplayName` | *(derived)* | Cloud only. OpenIddict display name. |
 | `Products.{key}.Clients.{variant}.Origins` | *(derived)* | Cloud only. Replaces the convention-derived origin list. |
 
+For a single-MCP product (Forms, Automate), use `default` as the variant key,
+e.g. `Products.forms.Clients.default.ClientId`.
+
 The zone (`mcp.umbraco.ai`), the Umbraco major version, and the Cloud alias are
 not configurable — the first two are fixed and the alias is read from
 `umbraco-cloud.json` (`Deploy:Project:Alias`).
@@ -145,7 +148,8 @@ not configurable — the first two are fixed and the alias is read from
 ## Derived URLs (Cloud)
 
 For each client, origins are `https://{key}.{variant}.{major}.[dev.]mcp.umbraco.ai`
-(prod + dev — both are always registered). The CMS editor client
+(prod + dev — both are always registered), or `https://{key}.{major}.[dev.]mcp.umbraco.ai`
+for a single-MCP product such as Forms. The CMS editor client
 (`umbraco-cms-editor-mcp-hosted`) also gets the version-independent editor
 router's origins, `https://editor.mcp.umbraco.ai` and
 `https://editor.dev.mcp.umbraco.ai`, because the router hands login to the CMS
@@ -210,7 +214,8 @@ HostedMcp__Enabled=false
 ```
 
 On startup the package then deletes every MCP client it could have
-registered — the `umbraco-{product}-{variant}-mcp-hosted` convention ids for
+registered — the `umbraco-{product}-{variant}-mcp-hosted` (or, for single-MCP
+products, `umbraco-{product}-mcp-hosted`) convention ids for
 every product, plus any `ClientId` overrides and self-hosted `Clients[]` in
 config — along with their tokens. Existing MCP sessions end and no new ones
 can start. The log shows `[HostedMcp] Disabled: removed MCP OAuth client …`
