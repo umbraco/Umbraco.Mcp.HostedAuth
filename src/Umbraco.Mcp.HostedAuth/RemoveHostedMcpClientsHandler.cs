@@ -47,23 +47,41 @@ public sealed class RemoveHostedMcpClientsHandler
             return;
         }
 
-        int removed = 0;
-        foreach (string clientId in HostedMcpClientResolver.AllKnownClientIds(_options))
-        {
-            object? application = await _applicationManager.FindByClientIdAsync(clientId, cancellationToken);
-            if (application is null)
-            {
-                continue;
-            }
-
-            await _applicationManager.DeleteAsync(application, cancellationToken);
-            removed++;
-            _logger.LogInformation("[HostedMcp] Disabled: removed MCP OAuth client {ClientId}.", clientId);
-        }
+        int removed = await DeleteClientsAsync(
+            _applicationManager, HostedMcpClientResolver.AllKnownClientIds(_options), "Disabled", _logger,
+            cancellationToken);
 
         if (removed == 0)
         {
             _logger.LogInformation("[HostedMcp] Disabled: no MCP OAuth clients to remove.");
         }
+    }
+
+    /// <summary>
+    /// Deletes each client id that exists (OpenIddict also removes its tokens and
+    /// authorizations) and returns how many were removed.
+    /// </summary>
+    internal static async Task<int> DeleteClientsAsync(
+        IOpenIddictApplicationManager applicationManager,
+        IEnumerable<string> clientIds,
+        string reason,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        int removed = 0;
+        foreach (string clientId in clientIds)
+        {
+            object? application = await applicationManager.FindByClientIdAsync(clientId, cancellationToken);
+            if (application is null)
+            {
+                continue;
+            }
+
+            await applicationManager.DeleteAsync(application, cancellationToken);
+            removed++;
+            logger.LogInformation("[HostedMcp] {Reason}: removed MCP OAuth client {ClientId}.", reason, clientId);
+        }
+
+        return removed;
     }
 }

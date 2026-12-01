@@ -57,10 +57,8 @@ public static class HostedMcpClientResolver
 
             foreach (string variant in product.Variants)
             {
-                ClientOverrideOptions? clientOverride = null;
-                productOverride?.Clients.TryGetValue(variant, out clientOverride);
-
-                clients.Add(ResolveClient(product, variant, major, clientOverride));
+                clients.Add(ResolveClient(
+                    product, variant, major, productOverride?.Clients.GetValueOrDefault(variant)));
             }
         }
 
@@ -71,7 +69,8 @@ public static class HostedMcpClientResolver
     /// Every client id this package could have registered, regardless of mode,
     /// installed-package detection or per-product on/off overrides: the
     /// convention id and any configured override for every catalog product and
-    /// variant, plus the explicit self-hosted <see cref="HostedMcpOptions.Clients"/>.
+    /// variant, the <see cref="ProductCatalog.RetiredClientIds"/>, plus the
+    /// explicit self-hosted <see cref="HostedMcpOptions.Clients"/>.
     /// Used to clean up when the package is disabled.
     /// </summary>
     public static IReadOnlySet<string> AllKnownClientIds(HostedMcpOptions options)
@@ -84,16 +83,17 @@ public static class HostedMcpClientResolver
 
             foreach (string variant in product.Variants)
             {
-                ids.Add($"umbraco-{product.Key}-{variant}-mcp-hosted");
+                ids.Add(ConventionClientId(product, variant));
 
-                ClientOverrideOptions? clientOverride = null;
-                productOverride?.Clients.TryGetValue(variant, out clientOverride);
+                ClientOverrideOptions? clientOverride = productOverride?.Clients.GetValueOrDefault(variant);
                 if (!string.IsNullOrWhiteSpace(clientOverride?.ClientId))
                 {
                     ids.Add(clientOverride.ClientId);
                 }
             }
         }
+
+        ids.UnionWith(ProductCatalog.RetiredClientIds);
 
         foreach (SelfHostedClientOptions client in options.Clients)
         {
@@ -106,14 +106,22 @@ public static class HostedMcpClientResolver
         return ids;
     }
 
+    // [cms, editor], or just [forms] for a single-MCP product. Joined with '-'
+    // for the client id, ' ' for the display name and '.' for the host.
+    private static string[] NameParts(ProductDefinition product, string variant)
+        => variant == ProductCatalog.SingleMcpVariant ? [product.Key] : [product.Key, variant];
+
+    private static string ConventionClientId(ProductDefinition product, string variant)
+        => $"umbraco-{string.Join('-', NameParts(product, variant))}-mcp-hosted";
+
     private static ResolvedMcpClient ResolveClient(
         ProductDefinition product, string variant, int major, ClientOverrideOptions? over)
     {
         string clientId = over?.ClientId
-            ?? $"umbraco-{product.Key}-{variant}-mcp-hosted";
+            ?? ConventionClientId(product, variant);
 
         string displayName = over?.DisplayName
-            ?? $"Umbraco {Capitalize(product.Key)} {Capitalize(variant)} MCP Worker";
+            ?? $"Umbraco {string.Join(' ', NameParts(product, variant).Select(Capitalize))} MCP Worker";
 
         IReadOnlyList<string> origins = over?.Origins
             ?? ConventionOrigins(product, variant, major);
@@ -121,9 +129,10 @@ public static class HostedMcpClientResolver
         return new ResolvedMcpClient(clientId, displayName, origins);
     }
 
+    // cms.editor.18.[dev.]mcp.umbraco.ai, plus any router origins for this client.
     private static string[] ConventionOrigins(ProductDefinition product, string variant, int major)
         => EnvironmentLabels
-            .Select(label => $"https://{product.Key}.{variant}.{major}.{label}{Zone}")
+            .Select(label => $"https://{string.Join('.', NameParts(product, variant))}.{major}.{label}{Zone}")
             .Concat(ProductCatalog.Routers
                 .Where(router => router.ProductKey == product.Key && router.Variant == variant)
                 .SelectMany(router => router.Origins))
