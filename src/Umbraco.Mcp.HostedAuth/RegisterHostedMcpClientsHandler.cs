@@ -77,6 +77,11 @@ public sealed class RegisterHostedMcpClientsHandler
             }
         }
 
+        if (mode == HostedMcpMode.Cloud)
+        {
+            await RemoveRetiredClientsAsync(clients, cancellationToken);
+        }
+
         foreach (ResolvedMcpClient client in clients)
         {
             OpenIddictApplicationDescriptor descriptor =
@@ -98,6 +103,27 @@ public sealed class RegisterHostedMcpClientsHandler
                     "[HostedMcp] Created MCP OAuth client {ClientId} ({RedirectCount} redirect URI(s)).",
                     client.ClientId, descriptor.RedirectUris.Count);
             }
+        }
+    }
+
+    // Deletes clients an earlier release registered under a name the catalog no
+    // longer produces, unless a current client (e.g. a ClientId override) still
+    // uses that id. Deleting via OpenIddict removes their tokens too.
+    private async Task RemoveRetiredClientsAsync(
+        IReadOnlyList<ResolvedMcpClient> clients, CancellationToken cancellationToken)
+    {
+        var current = clients.Select(client => client.ClientId).ToHashSet(StringComparer.Ordinal);
+
+        foreach (string clientId in ProductCatalog.RetiredClientIds.Where(id => !current.Contains(id)))
+        {
+            object? application = await _applicationManager.FindByClientIdAsync(clientId, cancellationToken);
+            if (application is null)
+            {
+                continue;
+            }
+
+            await _applicationManager.DeleteAsync(application, cancellationToken);
+            _logger.LogInformation("[HostedMcp] Removed retired MCP OAuth client {ClientId}.", clientId);
         }
     }
 

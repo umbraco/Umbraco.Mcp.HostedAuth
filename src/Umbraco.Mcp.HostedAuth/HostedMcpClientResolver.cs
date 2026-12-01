@@ -77,7 +77,8 @@ public static class HostedMcpClientResolver
     /// Every client id this package could have registered, regardless of mode,
     /// installed-package detection or per-product on/off overrides: the
     /// convention id and any configured override for every catalog product and
-    /// variant, plus the explicit self-hosted <see cref="HostedMcpOptions.Clients"/>.
+    /// variant, the <see cref="ProductCatalog.RetiredClientIds"/>, plus the
+    /// explicit self-hosted <see cref="HostedMcpOptions.Clients"/>.
     /// Used to clean up when the package is disabled.
     /// </summary>
     public static IReadOnlySet<string> AllKnownClientIds(HostedMcpOptions options)
@@ -100,6 +101,8 @@ public static class HostedMcpClientResolver
                 }
             }
         }
+
+        ids.UnionWith(ProductCatalog.RetiredClientIds);
 
         foreach (SelfHostedClientOptions client in options.Clients)
         {
