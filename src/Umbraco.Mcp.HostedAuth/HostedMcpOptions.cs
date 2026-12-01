@@ -100,7 +100,10 @@ public sealed class ProductOverrideOptions
     /// </summary>
     public bool? Enabled { get; set; }
 
-    /// <summary>Per-variant client overrides, keyed by variant (<c>editor</c>, <c>developer</c>).</summary>
+    /// <summary>
+    /// Per-variant client overrides, keyed by variant (<c>editor</c>, <c>developer</c>),
+    /// or <c>default</c> for a product with a single MCP (Forms, Automate).
+    /// </summary>
     public Dictionary<string, ClientOverrideOptions> Clients { get; set; }
         = new(StringComparer.OrdinalIgnoreCase);
 }
@@ -109,7 +112,8 @@ public sealed class ProductOverrideOptions
 public sealed class ClientOverrideOptions
 {
     /// <summary>
-    /// Client id override. Defaults to <c>umbraco-{product}-{variant}-mcp-hosted</c>.
+    /// Client id override. Defaults to <c>umbraco-{product}-{variant}-mcp-hosted</c>
+    /// (<c>umbraco-{product}-mcp-hosted</c> for a single-MCP product).
     /// Needed where the deployed worker's id does not match the convention
     /// (e.g. CMS <c>developer</c> uses <c>umbraco-cms-dev-mcp-hosted</c>).
     /// </summary>
@@ -120,7 +124,8 @@ public sealed class ClientOverrideOptions
 
     /// <summary>
     /// Explicit worker origins. When set, replaces the convention-derived list
-    /// (<c>https://{product}.{variant}.{major}.[dev.]mcp.umbraco.ai</c>, plus any
+    /// (<c>https://{product}.{variant}.{major}.[dev.]mcp.umbraco.ai</c>, or
+    /// <c>https://{product}.{major}.[dev.]mcp.umbraco.ai</c> for a single-MCP product, plus any
     /// <see cref="ProductCatalog.Routers"/> origins for this client).
     /// </summary>
     public string[]? Origins { get; set; }
