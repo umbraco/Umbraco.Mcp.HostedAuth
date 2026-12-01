@@ -1,0 +1,19 @@
+client: my-mcp (public)
+name: My MCP
+permissions:
+  - ept:authorization
+  - ept:end_session
+  - ept:revocation
+  - ept:token
+  - gt:authorization_code
+  - gt:refresh_token
+  - rst:code
+settings:
+  - tkn_lft:act = 00:30:00
+  - tkn_lft:reft = 1.00:00:00
+redirect uris:
+  - https://mcp.example.com/callback
+  - http://127.0.0.1:8787/callback
+  - https://127.0.0.1:8787/callback
+post-logout redirect uris:
+  - https://mcp.example.com/logout-callback
