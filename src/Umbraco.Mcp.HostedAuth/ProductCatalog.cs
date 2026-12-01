@@ -61,6 +61,19 @@ public static class ProductCatalog
     ];
 
     /// <summary>
+    /// Client ids an earlier release registered by convention but the catalog no
+    /// longer produces. Deleted on startup in Cloud mode, and by the
+    /// <c>Enabled=false</c> cleanup, so upgraded sites don't keep them.
+    /// </summary>
+    public static readonly IReadOnlyList<string> RetiredClientIds =
+    [
+        // 17.1.0 / 18.1.0 / 19.0.0-beta.2 named Forms and Automate as developer
+        // variants; they have a single MCP with no variant.
+        "umbraco-forms-developer-mcp-hosted",
+        "umbraco-automate-developer-mcp-hosted",
+    ];
+
+    /// <summary>
     /// Router workers. The combined editor router serves the CMS editor, Forms,
     /// Engage and Automate tools for every Umbraco major, and logs in through the
     /// CMS editor client, so its callbacks must be allowed on that client.
