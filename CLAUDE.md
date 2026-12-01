@@ -32,7 +32,22 @@ dotnet build src/Umbraco.Mcp.HostedAuth/Umbraco.Mcp.HostedAuth.csproj -c Release
 dotnet pack src/Umbraco.Mcp.HostedAuth/Umbraco.Mcp.HostedAuth.csproj -c Release --no-build -o /tmp/nupkg
 ```
 
-No test project exists yet. After any change to `Directory.Build.props`
+Tests (xUnit v3, run through Microsoft.Testing.Platform, opted in via `global.json`):
+
+```bash
+dotnet test --project tests/Umbraco.Mcp.HostedAuth.Tests
+```
+
+The resolver and descriptor tests are **snapshot tests**, using a small helper
+(`tests/Umbraco.Mcp.HostedAuth.Tests/Snapshot.cs`), not the Verify package,
+whose releases after 01-09-2026 carry a maintenance fee for revenue-generating
+organisations. Snapshots live in `tests/Umbraco.Mcp.HostedAuth.Tests/Snapshots/*.verified.txt`.
+On a mismatch the test writes a `.received.txt` beside it; review it, then
+rename it over the `.verified.txt` (or rerun with `UPDATE_SNAPSHOTS=1`). The
+Umbraco major is part of the URLs, so each version line has its own snapshots:
+never copy `.verified.txt` files across lines.
+
+After any change to `Directory.Build.props`
 (icon, README packaging, etc.), pack once and inspect the `.nupkg` — those
 `Exists()`-conditioned `<ItemGroup>` blocks are easy to get wrong silently.
 
