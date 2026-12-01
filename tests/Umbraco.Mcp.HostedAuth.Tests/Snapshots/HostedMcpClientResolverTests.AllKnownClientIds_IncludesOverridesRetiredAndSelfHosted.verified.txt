@@ -1,0 +1,14 @@
+my-mcp
+umbraco-automate-developer-mcp-hosted
+umbraco-automate-mcp-hosted
+umbraco-cms-dev-mcp-hosted
+umbraco-cms-developer-mcp-hosted
+umbraco-cms-editor-mcp-hosted
+umbraco-commerce-developer-mcp-hosted
+umbraco-commerce-editor-mcp-hosted
+umbraco-engage-developer-mcp-hosted
+umbraco-engage-editor-mcp-hosted
+umbraco-forms-developer-mcp-hosted
+umbraco-forms-mcp-hosted
+umbraco-workflow-developer-mcp-hosted
+umbraco-workflow-editor-mcp-hosted
