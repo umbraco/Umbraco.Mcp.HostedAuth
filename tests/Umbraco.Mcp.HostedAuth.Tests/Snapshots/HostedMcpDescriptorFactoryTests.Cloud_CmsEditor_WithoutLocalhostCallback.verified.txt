@@ -1,0 +1,31 @@
+client: umbraco-cms-editor-mcp-hosted (public)
+name: Umbraco Cms Editor MCP Worker
+permissions:
+  - ept:authorization
+  - ept:end_session
+  - ept:revocation
+  - ept:token
+  - gt:authorization_code
+  - gt:refresh_token
+  - rst:code
+settings:
+  - tkn_lft:act = 01:00:00
+  - tkn_lft:reft = 08:00:00
+redirect uris:
+  - https://cms.editor.19.mcp.umbraco.ai/callback
+  - https://cms.editor.19.mcp.umbraco.ai/callback/my-site
+  - https://cms.editor.19.dev.mcp.umbraco.ai/callback
+  - https://cms.editor.19.dev.mcp.umbraco.ai/callback/my-site
+  - https://editor.mcp.umbraco.ai/callback
+  - https://editor.mcp.umbraco.ai/callback/my-site
+  - https://editor.dev.mcp.umbraco.ai/callback
+  - https://editor.dev.mcp.umbraco.ai/callback/my-site
+post-logout redirect uris:
+  - https://cms.editor.19.mcp.umbraco.ai/logout-callback
+  - https://cms.editor.19.mcp.umbraco.ai/logout-callback/my-site
+  - https://cms.editor.19.dev.mcp.umbraco.ai/logout-callback
+  - https://cms.editor.19.dev.mcp.umbraco.ai/logout-callback/my-site
+  - https://editor.mcp.umbraco.ai/logout-callback
+  - https://editor.mcp.umbraco.ai/logout-callback/my-site
+  - https://editor.dev.mcp.umbraco.ai/logout-callback
+  - https://editor.dev.mcp.umbraco.ai/logout-callback/my-site

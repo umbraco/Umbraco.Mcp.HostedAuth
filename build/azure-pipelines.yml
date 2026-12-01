@@ -44,7 +44,9 @@ trigger:
   paths:
     include:
       - src/**
+      - tests/**
       - Directory.Build.props
+      - global.json
       - build/azure-pipelines.yml
 
 pr: none
@@ -52,6 +54,7 @@ pr: none
 variables:
   buildConfiguration: Release
   project: src/Umbraco.Mcp.HostedAuth/Umbraco.Mcp.HostedAuth.csproj
+  testProject: tests/Umbraco.Mcp.HostedAuth.Tests/Umbraco.Mcp.HostedAuth.Tests.csproj
 
 stages:
   - stage: Build
@@ -73,6 +76,10 @@ stages:
 
           - script: dotnet build "$(project)" --configuration $(buildConfiguration) --no-restore
             displayName: Build
+
+          # Uses Microsoft.Testing.Platform (opted in via global.json).
+          - script: dotnet test --project "$(testProject)" --configuration $(buildConfiguration)
+            displayName: Test
 
           - script: dotnet pack "$(project)" --configuration $(buildConfiguration) --no-build --output "$(Build.ArtifactStagingDirectory)/nupkg"
             displayName: Pack

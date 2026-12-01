@@ -52,3 +52,5 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+# Verify snapshot test output (only *.verified.* files are committed)
+*.received.*
