@@ -24,12 +24,6 @@ public static class HostedMcpClientResolver
     // worker can complete the flow.
     private static readonly string[] EnvironmentLabels = ["", "dev."];
 
-    /// <summary>
-    /// Override key (<c>HostedMcp:Products:{key}:Clients:default</c>) for the
-    /// client of a product that has a single MCP and no variants.
-    /// </summary>
-    public const string SingleMcpOverrideKey = "default";
-
     /// <summary>The Umbraco major version, derived from the loaded core assembly.</summary>
     public static int MajorVersion
         => typeof(IComposer).Assembly.GetName().Version?.Major
@@ -61,12 +55,10 @@ public static class HostedMcpClientResolver
                 continue;
             }
 
-            foreach (string? variant in VariantsOf(product))
+            foreach (string variant in product.Variants)
             {
-                ClientOverrideOptions? clientOverride = null;
-                productOverride?.Clients.TryGetValue(variant ?? SingleMcpOverrideKey, out clientOverride);
-
-                clients.Add(ResolveClient(product, variant, major, clientOverride));
+                clients.Add(ResolveClient(
+                    product, variant, major, productOverride?.Clients.GetValueOrDefault(variant)));
             }
         }
 
@@ -89,12 +81,11 @@ public static class HostedMcpClientResolver
         {
             options.Products.TryGetValue(product.Key, out ProductOverrideOptions? productOverride);
 
-            foreach (string? variant in VariantsOf(product))
+            foreach (string variant in product.Variants)
             {
                 ids.Add(ConventionClientId(product, variant));
 
-                ClientOverrideOptions? clientOverride = null;
-                productOverride?.Clients.TryGetValue(variant ?? SingleMcpOverrideKey, out clientOverride);
+                ClientOverrideOptions? clientOverride = productOverride?.Clients.GetValueOrDefault(variant);
                 if (!string.IsNullOrWhiteSpace(clientOverride?.ClientId))
                 {
                     ids.Add(clientOverride.ClientId);
@@ -115,26 +106,22 @@ public static class HostedMcpClientResolver
         return ids;
     }
 
-    // A product with no variants has one MCP, represented by a null variant.
-    private static IEnumerable<string?> VariantsOf(ProductDefinition product)
-        => product.Variants.Count == 0 ? [null] : product.Variants;
+    // [cms, editor], or just [forms] for a single-MCP product. Joined with '-'
+    // for the client id, ' ' for the display name and '.' for the host.
+    private static string[] NameParts(ProductDefinition product, string variant)
+        => variant == ProductCatalog.SingleMcpVariant ? [product.Key] : [product.Key, variant];
 
-    // umbraco-cms-editor-mcp-hosted, or umbraco-forms-mcp-hosted with no variant.
-    private static string ConventionClientId(ProductDefinition product, string? variant)
-        => variant is null
-            ? $"umbraco-{product.Key}-mcp-hosted"
-            : $"umbraco-{product.Key}-{variant}-mcp-hosted";
+    private static string ConventionClientId(ProductDefinition product, string variant)
+        => $"umbraco-{string.Join('-', NameParts(product, variant))}-mcp-hosted";
 
     private static ResolvedMcpClient ResolveClient(
-        ProductDefinition product, string? variant, int major, ClientOverrideOptions? over)
+        ProductDefinition product, string variant, int major, ClientOverrideOptions? over)
     {
         string clientId = over?.ClientId
             ?? ConventionClientId(product, variant);
 
         string displayName = over?.DisplayName
-            ?? (variant is null
-                ? $"Umbraco {Capitalize(product.Key)} MCP Worker"
-                : $"Umbraco {Capitalize(product.Key)} {Capitalize(variant)} MCP Worker");
+            ?? $"Umbraco {string.Join(' ', NameParts(product, variant).Select(Capitalize))} MCP Worker";
 
         IReadOnlyList<string> origins = over?.Origins
             ?? ConventionOrigins(product, variant, major);
@@ -142,13 +129,10 @@ public static class HostedMcpClientResolver
         return new ResolvedMcpClient(clientId, displayName, origins);
     }
 
-    // cms.editor.18.[dev.]mcp.umbraco.ai, or forms.18.[dev.]mcp.umbraco.ai with
-    // no variant, plus any router origins for this client.
-    private static string[] ConventionOrigins(ProductDefinition product, string? variant, int major)
+    // cms.editor.18.[dev.]mcp.umbraco.ai, plus any router origins for this client.
+    private static string[] ConventionOrigins(ProductDefinition product, string variant, int major)
         => EnvironmentLabels
-            .Select(label => variant is null
-                ? $"https://{product.Key}.{major}.{label}{Zone}"
-                : $"https://{product.Key}.{variant}.{major}.{label}{Zone}")
+            .Select(label => $"https://{string.Join('.', NameParts(product, variant))}.{major}.{label}{Zone}")
             .Concat(ProductCatalog.Routers
                 .Where(router => router.ProductKey == product.Key && router.Variant == variant)
                 .SelectMany(router => router.Origins))
