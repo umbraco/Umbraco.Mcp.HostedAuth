@@ -77,6 +77,17 @@ public sealed class RegisterHostedMcpClientsHandler
             }
         }
 
+        // Remove ids an earlier release registered, unless an override still uses one.
+        if (mode == HostedMcpMode.Cloud)
+        {
+            await RemoveHostedMcpClientsHandler.DeleteClientsAsync(
+                _applicationManager,
+                ProductCatalog.RetiredClientIds.Except(clients.Select(client => client.ClientId)),
+                "Retired",
+                _logger,
+                cancellationToken);
+        }
+
         foreach (ResolvedMcpClient client in clients)
         {
             OpenIddictApplicationDescriptor descriptor =

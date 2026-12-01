@@ -15,7 +15,11 @@ namespace Umbraco.Mcp.HostedAuth;
 /// installed (e.g. <c>Umbraco.Commerce</c>). <c>null</c> means the product is
 /// always considered installed (the CMS baseline).
 /// </param>
-/// <param name="Variants">The MCP worker variants this product exposes.</param>
+/// <param name="Variants">
+/// The MCP worker variants this product exposes. <see cref="ProductCatalog.SingleMcpVariant"/>
+/// means one MCP with no variant in its names (<c>umbraco-forms-mcp-hosted</c> /
+/// <c>forms.18.mcp.umbraco.ai</c>).
+/// </param>
 public sealed record ProductDefinition(
     string Key,
     string? LibraryPrefix,
@@ -40,28 +44,36 @@ public sealed record RouterDefinition(
 /// </summary>
 public static class ProductCatalog
 {
-    // Start simple: every product exposes the same editor + developer variants.
-    private static readonly string[] DefaultVariants = ["editor", "developer"];
+    /// <summary>
+    /// Variant of a product with a single MCP. Left out of its client id and host,
+    /// and used as its override key (<c>HostedMcp:Products:forms:Clients:default</c>).
+    /// </summary>
+    public const string SingleMcpVariant = "default";
 
-    // Products whose standalone worker is a single developer MCP (no editor
-    // MCP). Their tools also reach editors through the combined editor router,
-    // which logs in with the CMS editor client, so no editor client is needed.
-    private static readonly string[] DeveloperOnly = ["developer"];
+    private static readonly string[] EditorAndDeveloper = ["editor", "developer"];
+    private static readonly string[] SingleMcp = [SingleMcpVariant];
 
     public static readonly IReadOnlyList<ProductDefinition> Products =
     [
-        new ProductDefinition("cms", LibraryPrefix: null, DefaultVariants),        // always on
-        new ProductDefinition("commerce", "Umbraco.Commerce", DefaultVariants),
-        new ProductDefinition("engage", "Umbraco.Engage", DefaultVariants),
-        new ProductDefinition("workflow", "Umbraco.Workflow", DefaultVariants),
-        new ProductDefinition("forms", "Umbraco.Forms", DeveloperOnly),
-        new ProductDefinition("automate", "Umbraco.Automate", DeveloperOnly),
+        new ProductDefinition("cms", LibraryPrefix: null, EditorAndDeveloper),        // always on
+        new ProductDefinition("commerce", "Umbraco.Commerce", EditorAndDeveloper),
+        new ProductDefinition("engage", "Umbraco.Engage", EditorAndDeveloper),
+        new ProductDefinition("workflow", "Umbraco.Workflow", EditorAndDeveloper),
+        new ProductDefinition("forms", "Umbraco.Forms", SingleMcp),
+        new ProductDefinition("automate", "Umbraco.Automate", SingleMcp),
+    ];
+
+    /// <summary>Client ids an earlier release registered that the catalog no longer produces.</summary>
+    public static readonly IReadOnlyList<string> RetiredClientIds =
+    [
+        // Forms and Automate before they became single-MCP products.
+        "umbraco-forms-developer-mcp-hosted",
+        "umbraco-automate-developer-mcp-hosted",
     ];
 
     /// <summary>
-    /// Router workers. The combined editor router serves the CMS editor, Forms,
-    /// Engage and Automate tools for every Umbraco major, and logs in through the
-    /// CMS editor client, so its callbacks must be allowed on that client.
+    /// Router workers. The editor router logs in through the CMS editor client,
+    /// so its origins are added to that client.
     /// </summary>
     public static readonly IReadOnlyList<RouterDefinition> Routers =
     [
