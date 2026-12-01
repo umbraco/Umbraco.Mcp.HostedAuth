@@ -1,0 +1,33 @@
+umbraco-cms-editor-mcp-hosted
+  name: Umbraco Cms Editor MCP Worker
+  - https://cms.editor.19.mcp.umbraco.ai
+  - https://cms.editor.19.dev.mcp.umbraco.ai
+  - https://editor.mcp.umbraco.ai
+  - https://editor.dev.mcp.umbraco.ai
+umbraco-cms-dev-mcp-hosted
+  name: Umbraco Cms Developer MCP Worker
+  - https://cms.developer.19.mcp.umbraco.ai
+  - https://cms.developer.19.dev.mcp.umbraco.ai
+umbraco-commerce-editor-mcp-hosted
+  name: Umbraco Commerce Editor MCP Worker
+  - https://commerce.editor.19.mcp.umbraco.ai
+  - https://commerce.editor.19.dev.mcp.umbraco.ai
+umbraco-commerce-developer-mcp-hosted
+  name: Umbraco Commerce Developer MCP Worker
+  - https://commerce.developer.19.mcp.umbraco.ai
+  - https://commerce.developer.19.dev.mcp.umbraco.ai
+umbraco-workflow-editor-mcp-hosted
+  name: Umbraco Workflow Editor MCP Worker
+  - https://workflow.editor.19.mcp.umbraco.ai
+  - https://workflow.editor.19.dev.mcp.umbraco.ai
+umbraco-workflow-developer-mcp-hosted
+  name: Umbraco Workflow Developer MCP Worker
+  - https://workflow.developer.19.mcp.umbraco.ai
+  - https://workflow.developer.19.dev.mcp.umbraco.ai
+umbraco-forms-mcp-hosted
+  name: Forms (custom)
+  - https://forms.example.com
+umbraco-automate-mcp-hosted
+  name: Umbraco Automate MCP Worker
+  - https://automate.19.mcp.umbraco.ai
+  - https://automate.19.dev.mcp.umbraco.ai
