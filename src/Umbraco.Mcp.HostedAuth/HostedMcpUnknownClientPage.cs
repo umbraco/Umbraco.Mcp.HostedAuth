@@ -31,10 +31,16 @@ public static class HostedMcpUnknownClientPage
     private const string Prefix = "umbraco-";
     private const string Suffix = "-mcp-hosted";
 
-    /// <summary>True when the id has the shape <c>umbraco-…-mcp-hosted</c>.</summary>
+    // Longest convention id today is 37 characters (umbraco-commerce-developer-mcp-hosted).
+    // The authorize endpoint is anonymous, so anything longer is never one of ours and is
+    // left to OpenIddict instead of costing a client lookup.
+    private const int MaxClientIdLength = 100;
+
+    /// <summary>True when the id has the shape <c>umbraco-…-mcp-hosted</c> and a sane length.</summary>
     public static bool IsHostedPattern(string? clientId)
         => clientId is not null
            && clientId.Length > Prefix.Length + Suffix.Length
+           && clientId.Length <= MaxClientIdLength
            && clientId.StartsWith(Prefix, StringComparison.Ordinal)
            && clientId.EndsWith(Suffix, StringComparison.Ordinal);
 
