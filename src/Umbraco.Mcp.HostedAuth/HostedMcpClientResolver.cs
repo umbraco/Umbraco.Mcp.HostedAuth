@@ -106,6 +106,30 @@ public static class HostedMcpClientResolver
         return ids;
     }
 
+    /// <summary>
+    /// Maps a convention client id (<c>umbraco-{product}[-{variant}]-mcp-hosted</c>)
+    /// back to its catalog product and variant, or <c>null</c> when it isn't one.
+    /// Built from <see cref="ConventionClientId"/>, so the two can't drift.
+    /// </summary>
+    public static (ProductDefinition Product, string Variant)? TryParseConventionClientId(string clientId)
+    {
+        foreach (ProductDefinition product in ProductCatalog.Products)
+        {
+            foreach (string variant in product.Variants)
+            {
+                if (string.Equals(clientId, ConventionClientId(product, variant), StringComparison.Ordinal))
+                {
+                    return (product, variant);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>A product's display name in text shown to people: its catalog key, capitalised (<c>forms</c> becomes <c>Forms</c>).</summary>
+    public static string ProductDisplayName(ProductDefinition product) => Capitalize(product.Key);
+
     // [cms, editor], or just [forms] for a single-MCP product. Joined with '-'
     // for the client id, ' ' for the display name and '.' for the host.
     private static string[] NameParts(ProductDefinition product, string variant)

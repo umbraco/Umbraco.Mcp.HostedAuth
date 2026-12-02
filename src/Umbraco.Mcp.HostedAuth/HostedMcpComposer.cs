@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
+using Umbraco.Cms.Api.Common.Security;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
@@ -69,6 +70,10 @@ public sealed class HostedMcpComposer : IComposer
         // environment — ground truth, immune to how DOTNET_ENVIRONMENT is set.
         RegisterAliasNarrowingMiddleware(builder);
 
+        // Explain, with a short HTML page, an authorize request for a hosted
+        // MCP client that isn't registered on this site (Cloud mode only).
+        RegisterUnknownClientPageMiddleware(builder);
+
         // Cold-start SSO short-circuit on the back-office cookie scheme.
         // Registered unconditionally; it no-ops itself at request time outside
         // Cloud mode (see McpExternalLoginShortCircuitCookieOptions).
@@ -103,6 +108,55 @@ public sealed class HostedMcpComposer : IComposer
                     }
 
                     await next();
+                })
+            }));
+    }
+
+    private static void RegisterUnknownClientPageMiddleware(IUmbracoBuilder builder)
+    {
+        builder.Services.Configure<UmbracoPipelineOptions>(options =>
+            options.AddFilter(new UmbracoPipelineFilter("HostedMcpUnknownClientPage")
+            {
+                PrePipeline = app => app.Use(async (context, next) =>
+                {
+                    if (!context.Request.Path.Equals(
+                            Paths.BackOfficeApi.AuthorizationEndpoint, StringComparison.OrdinalIgnoreCase))
+                    {
+                        await next();
+                        return;
+                    }
+
+                    string? clientId = context.Request.Query["client_id"].FirstOrDefault();
+                    if (!HostedMcpUnknownClientPage.IsHostedPattern(clientId)
+                        || context.RequestServices.GetRequiredService<HostedMcpModeResolver>().Resolve()
+                            != HostedMcpMode.Cloud)
+                    {
+                        await next();
+                        return;
+                    }
+
+                    IOpenIddictApplicationManager applicationManager =
+                        context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
+                    if (await applicationManager.FindByClientIdAsync(clientId!, context.RequestAborted) is not null)
+                    {
+                        await next();
+                        return;
+                    }
+
+                    HostedMcpOptions hostedOptions =
+                        context.RequestServices.GetRequiredService<IOptions<HostedMcpOptions>>().Value;
+                    string? html = HostedMcpUnknownClientPage.RenderHtml(
+                        HostedMcpUnknownClientPage.Decide(
+                            clientId, hostedOptions, InstalledProductDetector.IsInstalled));
+                    if (html is null)
+                    {
+                        await next();
+                        return;
+                    }
+
+                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                    context.Response.ContentType = "text/html; charset=utf-8";
+                    await context.Response.WriteAsync(html, context.RequestAborted);
                 })
             }));
     }
