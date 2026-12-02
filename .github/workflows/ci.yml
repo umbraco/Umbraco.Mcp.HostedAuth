@@ -1,0 +1,47 @@
+# Build and test every pull request.
+#
+# The Azure pipeline (build/azure-pipelines.yml) has `pr: none` and only builds
+# main / v17/main / tags, so without this a PR has no checks at all. The
+# auto-release loop requires green CI on the release PR before it merges, tags
+# and publishes, so release PRs paused with nothing to gate on (#52, #53).
+#
+# GitHub runs a pull_request workflow from the PR's merge commit, so this file
+# must be on the line's dev branch; release branches are cut from there and
+# carry it. The SDK matches the line's Azure pipeline (UseDotNet version).
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+      - dev
+      - 'v*/main'
+      - 'v*/dev'
+      - 'release/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build & test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        run: dotnet build src/Umbraco.Mcp.HostedAuth/Umbraco.Mcp.HostedAuth.csproj --configuration Release
+
+      # Uses Microsoft.Testing.Platform (opted in via global.json).
+      - name: Test
+        run: dotnet test --project tests/Umbraco.Mcp.HostedAuth.Tests/Umbraco.Mcp.HostedAuth.Tests.csproj --configuration Release
