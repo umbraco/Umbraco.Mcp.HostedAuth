@@ -77,7 +77,17 @@ public sealed class RemoveHostedMcpClientsHandler
                 continue;
             }
 
-            await applicationManager.DeleteAsync(application, cancellationToken);
+            try
+            {
+                await applicationManager.DeleteAsync(application, cancellationToken);
+            }
+            catch (OpenIddictExceptions.ConcurrencyException)
+            {
+                // Another instance starting at the same time already removed it.
+                logger.LogDebug("[HostedMcp] {Reason}: MCP OAuth client {ClientId} already removed.", reason, clientId);
+                continue;
+            }
+
             removed++;
             logger.LogInformation("[HostedMcp] {Reason}: removed MCP OAuth client {ClientId}.", reason, clientId);
         }
