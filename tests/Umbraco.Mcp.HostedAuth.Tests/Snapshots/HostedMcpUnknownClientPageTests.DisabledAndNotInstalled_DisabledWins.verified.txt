@@ -1,0 +1,2 @@
+Disabled
+MCP access for Umbraco Forms is turned off on this site.
