@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
 
@@ -16,7 +17,9 @@ namespace Umbraco.Mcp.HostedAuth;
 /// Registration is <b>idempotent</b>: existing clients are updated in place
 /// (preserving the OpenIddict application id, and therefore any live refresh
 /// tokens) rather than deleted and recreated, so warm restarts don't sever
-/// active MCP sessions.
+/// active MCP sessions. In Cloud mode, clients this package knows about but that
+/// no longer resolve (product disabled or uninstalled, retired ids) are deleted
+/// on startup, with their tokens.
 /// </remarks>
 public sealed class RegisterHostedMcpClientsHandler
     : INotificationAsyncHandler<UmbracoApplicationStartingNotification>
@@ -48,6 +51,19 @@ public sealed class RegisterHostedMcpClientsHandler
         HostedMcpMode mode = _modeResolver.Resolve();
 
         IReadOnlyList<ResolvedMcpClient> clients = HostedMcpClientResolver.Resolve(_options, mode);
+
+        // Runs before the early returns below: removal needs no aliases. Before
+        // install/upgrade completes the OpenIddict tables may not exist yet.
+        if (mode == HostedMcpMode.Cloud && notification.RuntimeLevel == RuntimeLevel.Run)
+        {
+            await RemoveHostedMcpClientsHandler.DeleteClientsAsync(
+                _applicationManager,
+                HostedMcpClientResolver.CloudRemovalClientIds(_options, clients),
+                "Disabled or not installed",
+                _logger,
+                cancellationToken);
+        }
+
         if (clients.Count == 0)
         {
             _logger.LogInformation(
@@ -75,17 +91,6 @@ public sealed class RegisterHostedMcpClientsHandler
                     + "umbraco-cloud.json (Deploy:Project:Alias / Workspaces) is present and valid.");
                 return;
             }
-        }
-
-        // Remove ids an earlier release registered, unless an override still uses one.
-        if (mode == HostedMcpMode.Cloud)
-        {
-            await RemoveHostedMcpClientsHandler.DeleteClientsAsync(
-                _applicationManager,
-                ProductCatalog.RetiredClientIds.Except(clients.Select(client => client.ClientId)),
-                "Retired",
-                _logger,
-                cancellationToken);
         }
 
         foreach (ResolvedMcpClient client in clients)

@@ -1,0 +1,2 @@
+NotInstalled
+Umbraco Engage isn't installed on this site, so the Engage MCP server can't connect to it.
