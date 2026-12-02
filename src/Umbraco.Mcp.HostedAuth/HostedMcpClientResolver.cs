@@ -49,8 +49,7 @@ public static class HostedMcpClientResolver
         {
             options.Products.TryGetValue(product.Key, out ProductOverrideOptions? productOverride);
 
-            bool enabled = productOverride?.Enabled ?? InstalledProductDetector.IsInstalled(product);
-            if (!enabled)
+            if (!ProductCatalog.IsEnabled(options, product))
             {
                 continue;
             }

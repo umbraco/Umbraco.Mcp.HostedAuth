@@ -174,6 +174,19 @@ is configured — and narrowing only ever acts on siteIds listed in
 `umbraco-cloud.json`, so an unexpected host can't wipe the allowlist. Locally (no
 `*.umbraco.io` host) it simply stays on the all-aliases baseline.
 
+## Products endpoint
+
+`GET /umbraco/management/api/v1/hosted-mcp/products` lists the site's MCP products for the combined editor router. It needs a backoffice bearer token (no section permission), sends `Cache-Control: no-store` and is hidden from the Management API OpenAPI document.
+
+```json
+{ "products": [ { "key": "cms", "installed": true, "enabled": true } ] }
+```
+
+- `installed`: the product's package is present. It does **not** mean licensed; an unlicensed product fails at its own API. `cms` is always installed.
+- `enabled`: `HostedMcp:Products:{key}:Enabled` when set, otherwise `installed` (the rule client registration uses). A forced-on product without its package reports `installed: false, enabled: true`; consumers should start only `installed && enabled` products.
+- `HostedMcp:Enabled=false`: every product reports `enabled: false`. Self-hosted mode returns `products: []`.
+- `Enabled` is read on every call, so a config provider that reloads (such as `appsettings.json`) shows changes without a restart. Environment variables only apply on restart. Registered clients are only updated at startup, so the flags can differ from them until then.
+
 ## Concurrent logins
 
 By default Umbraco revokes **all** of a user's OpenIddict tokens on every
