@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
+using Umbraco.Cms.Api.Common.Security;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
@@ -43,6 +44,11 @@ public sealed class HostedMcpComposer : IComposer
         builder.Services.Configure<HostedMcpOptions>(
             builder.Config.GetSection(HostedMcpOptions.SectionName));
 
+        // Registered even when disabled: the products endpoint (found by assembly
+        // scanning, not by this composer) depends on the mode resolver.
+        builder.Services.AddSingleton<CloudAliasProvider>();
+        builder.Services.AddSingleton<HostedMcpModeResolver>();
+
         if (!options.Enabled)
         {
             // Disabled is a kill switch, not just "stop registering": clients
@@ -55,8 +61,6 @@ public sealed class HostedMcpComposer : IComposer
             return;
         }
 
-        builder.Services.AddSingleton<CloudAliasProvider>();
-        builder.Services.AddSingleton<HostedMcpModeResolver>();
         builder.Services.AddSingleton<ProtectedMcpApplicationStore>();
         builder.Services.AddSingleton<HostedMcpAliasReconciler>();
 
@@ -68,6 +72,10 @@ public sealed class HostedMcpComposer : IComposer
         // {siteId}.{region}.umbraco.io host, narrow the callbacks to that
         // environment — ground truth, immune to how DOTNET_ENVIRONMENT is set.
         RegisterAliasNarrowingMiddleware(builder);
+
+        // Explain, with a short HTML page, an authorize request for a hosted
+        // MCP client that isn't registered on this site (Cloud mode only).
+        RegisterUnknownClientPageMiddleware(builder);
 
         // Cold-start SSO short-circuit on the back-office cookie scheme.
         // Registered unconditionally; it no-ops itself at request time outside
@@ -103,6 +111,63 @@ public sealed class HostedMcpComposer : IComposer
                     }
 
                     await next();
+                })
+            }));
+    }
+
+    private static void RegisterUnknownClientPageMiddleware(IUmbracoBuilder builder)
+    {
+        builder.Services.Configure<UmbracoPipelineOptions>(options =>
+            options.AddFilter(new UmbracoPipelineFilter("HostedMcpUnknownClientPage")
+            {
+                PrePipeline = app => app.Use(async (context, next) =>
+                {
+                    if (!context.Request.Path.Equals(
+                            Paths.BackOfficeApi.AuthorizationEndpoint, StringComparison.OrdinalIgnoreCase))
+                    {
+                        await next();
+                        return;
+                    }
+
+                    string? clientId = context.Request.Query["client_id"].FirstOrDefault();
+                    if (!HostedMcpUnknownClientPage.IsHostedPattern(clientId)
+                        || context.RequestServices.GetRequiredService<HostedMcpModeResolver>().Resolve()
+                            != HostedMcpMode.Cloud)
+                    {
+                        await next();
+                        return;
+                    }
+
+                    IOpenIddictApplicationManager applicationManager =
+                        context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
+                    if (await applicationManager.FindByClientIdAsync(clientId!, context.RequestAborted) is not null)
+                    {
+                        await next();
+                        return;
+                    }
+
+                    HostedMcpOptions hostedOptions =
+                        context.RequestServices.GetRequiredService<IOptions<HostedMcpOptions>>().Value;
+                    UnknownClientDecision decision = HostedMcpUnknownClientPage.Decide(
+                        clientId, hostedOptions, InstalledProductDetector.IsInstalled);
+                    string? html = HostedMcpUnknownClientPage.RenderHtml(decision);
+                    if (html is null)
+                    {
+                        await next();
+                        return;
+                    }
+
+                    // Anonymous endpoint: log at Information and only catalog values (outcome and
+                    // product key), never the request's client_id, so it can't be used to flood
+                    // or write arbitrary text into the site's logs.
+                    context.RequestServices.GetRequiredService<ILogger<HostedMcpComposer>>().LogInformation(
+                        "[HostedMcp] Authorize request for an unregistered hosted MCP client ({Outcome}, product {Product}); served the explanation page.",
+                        decision.Outcome, decision.Product?.Key ?? "unknown");
+
+                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                    context.Response.ContentType = "text/html; charset=utf-8";
+                    context.Response.Headers.CacheControl = "no-store";
+                    await context.Response.WriteAsync(html, context.RequestAborted);
                 })
             }));
     }

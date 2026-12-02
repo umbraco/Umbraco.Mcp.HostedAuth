@@ -1,0 +1,2 @@
+NotInstalled
+Umbraco Automate isn't installed on this site, so the Automate MCP server can't connect to it.
