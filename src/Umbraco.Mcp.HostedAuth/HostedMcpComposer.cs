@@ -145,14 +145,18 @@ public sealed class HostedMcpComposer : IComposer
 
                     HostedMcpOptions hostedOptions =
                         context.RequestServices.GetRequiredService<IOptions<HostedMcpOptions>>().Value;
-                    string? html = HostedMcpUnknownClientPage.RenderHtml(
-                        HostedMcpUnknownClientPage.Decide(
-                            clientId, hostedOptions, InstalledProductDetector.IsInstalled));
+                    UnknownClientDecision decision = HostedMcpUnknownClientPage.Decide(
+                        clientId, hostedOptions, InstalledProductDetector.IsInstalled);
+                    string? html = HostedMcpUnknownClientPage.RenderHtml(decision);
                     if (html is null)
                     {
                         await next();
                         return;
                     }
+
+                    context.RequestServices.GetRequiredService<ILogger<HostedMcpComposer>>().LogWarning(
+                        "[HostedMcp] Authorize request for unregistered client '{ClientId}' ({Outcome}); served the explanation page.",
+                        clientId, decision.Outcome);
 
                     context.Response.StatusCode = StatusCodes.Status400BadRequest;
                     context.Response.ContentType = "text/html; charset=utf-8";
