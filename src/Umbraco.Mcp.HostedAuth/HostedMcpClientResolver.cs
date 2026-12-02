@@ -106,6 +106,27 @@ public static class HostedMcpClientResolver
         return ids;
     }
 
+    /// <summary>
+    /// Cloud mode: ids this package could have registered earlier that no longer
+    /// resolve (product disabled or uninstalled, or a retired id). Never includes
+    /// <see cref="HostedMcpOptions.Clients"/> ids, so self-hosted clients and
+    /// clients created by other code are left alone.
+    /// </summary>
+    public static IReadOnlyList<string> CloudRemovalClientIds(
+        HostedMcpOptions options, IEnumerable<ResolvedMcpClient> resolved)
+    {
+        var keep = new HashSet<string>(resolved.Select(client => client.ClientId), StringComparer.Ordinal);
+        foreach (SelfHostedClientOptions client in options.Clients)
+        {
+            if (!string.IsNullOrWhiteSpace(client.ClientId))
+            {
+                keep.Add(client.ClientId);
+            }
+        }
+
+        return AllKnownClientIds(options).Where(id => !keep.Contains(id)).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+    }
+
     // [cms, editor], or just [forms] for a single-MCP product. Joined with '-'
     // for the client id, ' ' for the display name and '.' for the host.
     private static string[] NameParts(ProductDefinition product, string variant)
