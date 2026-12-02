@@ -44,6 +44,11 @@ public sealed class HostedMcpComposer : IComposer
         builder.Services.Configure<HostedMcpOptions>(
             builder.Config.GetSection(HostedMcpOptions.SectionName));
 
+        // Registered even when disabled: the products endpoint (found by assembly
+        // scanning, not by this composer) depends on the mode resolver.
+        builder.Services.AddSingleton<CloudAliasProvider>();
+        builder.Services.AddSingleton<HostedMcpModeResolver>();
+
         if (!options.Enabled)
         {
             // Disabled is a kill switch, not just "stop registering": clients
@@ -56,8 +61,6 @@ public sealed class HostedMcpComposer : IComposer
             return;
         }
 
-        builder.Services.AddSingleton<CloudAliasProvider>();
-        builder.Services.AddSingleton<HostedMcpModeResolver>();
         builder.Services.AddSingleton<ProtectedMcpApplicationStore>();
         builder.Services.AddSingleton<HostedMcpAliasReconciler>();
 
