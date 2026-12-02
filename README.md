@@ -237,6 +237,13 @@ start.
 Keep any `ClientId` overrides / `Clients[]` entries in config while disabled:
 only ids the package knows about are removed.
 
+The same applies per product in Cloud mode: setting
+`HostedMcp:Products:{key}:Enabled` to `false`, or uninstalling a product
+package, deletes that product's already-registered clients (and their tokens)
+at the next restart or deploy — the same timing as registration. Self-hosted
+`Clients[]` ids are never removed this way, and the log shows
+`[HostedMcp] Disabled or not installed: removed MCP OAuth client …`.
+
 ### Uninstalling
 
 Removing the package does **not** remove its clients — once it's gone, no code

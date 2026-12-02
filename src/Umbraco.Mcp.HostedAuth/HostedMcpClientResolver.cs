@@ -106,6 +106,27 @@ public static class HostedMcpClientResolver
     }
 
     /// <summary>
+    /// Cloud mode: ids this package could have registered earlier that no longer
+    /// resolve (product disabled or uninstalled, or a retired id). Never includes
+    /// <see cref="HostedMcpOptions.Clients"/> ids, so self-hosted clients and
+    /// clients created by other code are left alone.
+    /// </summary>
+    public static IReadOnlyList<string> CloudRemovalClientIds(
+        HostedMcpOptions options, IEnumerable<ResolvedMcpClient> resolved)
+    {
+        var keep = new HashSet<string>(resolved.Select(client => client.ClientId), StringComparer.Ordinal);
+        foreach (SelfHostedClientOptions client in options.Clients)
+        {
+            if (!string.IsNullOrWhiteSpace(client.ClientId))
+            {
+                keep.Add(client.ClientId);
+            }
+        }
+
+        return AllKnownClientIds(options).Where(id => !keep.Contains(id)).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+    }
+
+    /// <summary>
     /// Maps a convention client id (<c>umbraco-{product}[-{variant}]-mcp-hosted</c>)
     /// back to its catalog product and variant, or <c>null</c> when it isn't one.
     /// Built from <see cref="ConventionClientId"/>, so the two can't drift.

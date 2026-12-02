@@ -84,4 +84,63 @@ public class HostedMcpClientResolverTests
 
         Snapshot.Match(string.Join('\n', HostedMcpClientResolver.AllKnownClientIds(options).Order(StringComparer.Ordinal)));
     }
+
+    private static IReadOnlyList<string> RemovalIds(HostedMcpOptions options)
+        => HostedMcpClientResolver.CloudRemovalClientIds(
+            options, HostedMcpClientResolver.Resolve(options, HostedMcpMode.Cloud));
+
+    [Fact]
+    public void Removal_DisabledProductClientIsDeleted()
+    {
+        HostedMcpOptions options = AllProductsEnabled();
+        options.Products["engage"].Enabled = false;
+
+        Assert.Contains("umbraco-engage-editor-mcp-hosted", RemovalIds(options));
+        Assert.Contains("umbraco-engage-developer-mcp-hosted", RemovalIds(options));
+        Assert.DoesNotContain("umbraco-forms-mcp-hosted", RemovalIds(options));
+    }
+
+    [Fact]
+    public void Removal_CmsDisabled_CmsClientsDeleted()
+    {
+        var options = new HostedMcpOptions();
+        foreach (ProductDefinition product in ProductCatalog.Products)
+        {
+            options.Products[product.Key] = new ProductOverrideOptions { Enabled = product.Key != "cms" };
+        }
+
+        IReadOnlyList<string> ids = RemovalIds(options);
+        Assert.Contains("umbraco-cms-editor-mcp-hosted", ids);
+        Assert.Contains("umbraco-cms-developer-mcp-hosted", ids);
+    }
+
+    [Fact]
+    public void Removal_NeverIncludesSelfHostedClients()
+    {
+        HostedMcpOptions options = AllProductsEnabled();
+        options.Products["engage"].Enabled = false;
+        options.Clients = [new SelfHostedClientOptions { ClientId = "my-self-hosted", Origins = ["https://x.example.com"] }];
+
+        Assert.DoesNotContain("my-self-hosted", RemovalIds(options));
+    }
+
+    [Fact]
+    public void Removal_RetiredIdsAreIncluded()
+    {
+        IReadOnlyList<string> ids = RemovalIds(AllProductsEnabled());
+        foreach (string retired in ProductCatalog.RetiredClientIds)
+        {
+            Assert.Contains(retired, ids);
+        }
+    }
+
+    [Fact]
+    public void Removal_NothingToDelete_WhenOnlyResolvedIdsKnown()
+    {
+        HostedMcpOptions options = AllProductsEnabled();
+        IReadOnlyList<string> ids = RemovalIds(options);
+        var resolved = HostedMcpClientResolver.Resolve(options, HostedMcpMode.Cloud).Select(c => c.ClientId);
+        Assert.Empty(ids.Intersect(resolved));
+        Assert.Empty(HostedMcpClientResolver.CloudRemovalClientIds(options, []).Except(HostedMcpClientResolver.AllKnownClientIds(options)));
+    }
 }
