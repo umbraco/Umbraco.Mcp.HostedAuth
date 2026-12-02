@@ -1,0 +1,34 @@
+{
+  "products": [
+    {
+      "key": "cms",
+      "installed": true,
+      "enabled": true
+    },
+    {
+      "key": "commerce",
+      "installed": false,
+      "enabled": false
+    },
+    {
+      "key": "engage",
+      "installed": false,
+      "enabled": false
+    },
+    {
+      "key": "workflow",
+      "installed": false,
+      "enabled": false
+    },
+    {
+      "key": "forms",
+      "installed": false,
+      "enabled": false
+    },
+    {
+      "key": "automate",
+      "installed": false,
+      "enabled": false
+    }
+  ]
+}

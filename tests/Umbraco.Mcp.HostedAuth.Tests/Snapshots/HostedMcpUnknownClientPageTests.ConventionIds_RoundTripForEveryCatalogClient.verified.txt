@@ -1,0 +1,10 @@
+umbraco-cms-editor-mcp-hosted -> cms/editor
+umbraco-cms-developer-mcp-hosted -> cms/developer
+umbraco-commerce-editor-mcp-hosted -> commerce/editor
+umbraco-commerce-developer-mcp-hosted -> commerce/developer
+umbraco-engage-editor-mcp-hosted -> engage/editor
+umbraco-engage-developer-mcp-hosted -> engage/developer
+umbraco-workflow-editor-mcp-hosted -> workflow/editor
+umbraco-workflow-developer-mcp-hosted -> workflow/developer
+umbraco-forms-mcp-hosted -> forms/default
+umbraco-automate-mcp-hosted -> automate/default
