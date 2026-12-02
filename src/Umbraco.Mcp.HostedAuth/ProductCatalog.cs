@@ -63,6 +63,16 @@ public static class ProductCatalog
         new ProductDefinition("automate", "Umbraco.Automate", SingleMcp),
     ];
 
+    /// <summary>
+    /// Whether a product is switched on: the <c>HostedMcp:Products:{key}:Enabled</c>
+    /// override when set (<c>false</c> = off even if installed, <c>true</c> = on even
+    /// if not installed), otherwise whether the package is installed. Shared by
+    /// client registration and the products endpoint so the two can't drift.
+    /// </summary>
+    public static bool IsEnabled(HostedMcpOptions options, ProductDefinition product)
+        => options.Products.GetValueOrDefault(product.Key)?.Enabled
+           ?? InstalledProductDetector.IsInstalled(product);
+
     /// <summary>Client ids an earlier release registered that the catalog no longer produces.</summary>
     public static readonly IReadOnlyList<string> RetiredClientIds =
     [

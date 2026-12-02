@@ -49,8 +49,7 @@ public static class HostedMcpClientResolver
         {
             options.Products.TryGetValue(product.Key, out ProductOverrideOptions? productOverride);
 
-            bool enabled = productOverride?.Enabled ?? InstalledProductDetector.IsInstalled(product);
-            if (!enabled)
+            if (!ProductCatalog.IsEnabled(options, product))
             {
                 continue;
             }
@@ -105,6 +104,51 @@ public static class HostedMcpClientResolver
 
         return ids;
     }
+
+    /// <summary>
+    /// Cloud mode: ids this package could have registered earlier that no longer
+    /// resolve (product disabled or uninstalled, or a retired id). Never includes
+    /// <see cref="HostedMcpOptions.Clients"/> ids, so self-hosted clients and
+    /// clients created by other code are left alone.
+    /// </summary>
+    public static IReadOnlyList<string> CloudRemovalClientIds(
+        HostedMcpOptions options, IEnumerable<ResolvedMcpClient> resolved)
+    {
+        var keep = new HashSet<string>(resolved.Select(client => client.ClientId), StringComparer.Ordinal);
+        foreach (SelfHostedClientOptions client in options.Clients)
+        {
+            if (!string.IsNullOrWhiteSpace(client.ClientId))
+            {
+                keep.Add(client.ClientId);
+            }
+        }
+
+        return AllKnownClientIds(options).Where(id => !keep.Contains(id)).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+    }
+
+    /// <summary>
+    /// Maps a convention client id (<c>umbraco-{product}[-{variant}]-mcp-hosted</c>)
+    /// back to its catalog product and variant, or <c>null</c> when it isn't one.
+    /// Built from <see cref="ConventionClientId"/>, so the two can't drift.
+    /// </summary>
+    public static (ProductDefinition Product, string Variant)? TryParseConventionClientId(string clientId)
+    {
+        foreach (ProductDefinition product in ProductCatalog.Products)
+        {
+            foreach (string variant in product.Variants)
+            {
+                if (string.Equals(clientId, ConventionClientId(product, variant), StringComparison.Ordinal))
+                {
+                    return (product, variant);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>A product's display name in text shown to people: its catalog key, capitalised (<c>forms</c> becomes <c>Forms</c>).</summary>
+    public static string ProductDisplayName(ProductDefinition product) => Capitalize(product.Key);
 
     // [cms, editor], or just [forms] for a single-MCP product. Joined with '-'
     // for the client id, ' ' for the display name and '.' for the host.
