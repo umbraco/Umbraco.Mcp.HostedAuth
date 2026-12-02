@@ -154,12 +154,16 @@ public sealed class HostedMcpComposer : IComposer
                         return;
                     }
 
-                    context.RequestServices.GetRequiredService<ILogger<HostedMcpComposer>>().LogWarning(
-                        "[HostedMcp] Authorize request for unregistered client '{ClientId}' ({Outcome}); served the explanation page.",
-                        clientId, decision.Outcome);
+                    // Anonymous endpoint: log at Information and only catalog values (outcome and
+                    // product key), never the request's client_id, so it can't be used to flood
+                    // or write arbitrary text into the site's logs.
+                    context.RequestServices.GetRequiredService<ILogger<HostedMcpComposer>>().LogInformation(
+                        "[HostedMcp] Authorize request for an unregistered hosted MCP client ({Outcome}, product {Product}); served the explanation page.",
+                        decision.Outcome, decision.Product?.Key ?? "unknown");
 
                     context.Response.StatusCode = StatusCodes.Status400BadRequest;
                     context.Response.ContentType = "text/html; charset=utf-8";
+                    context.Response.Headers.CacheControl = "no-store";
                     await context.Response.WriteAsync(html, context.RequestAborted);
                 })
             }));

@@ -52,6 +52,31 @@ public class HostedMcpUnknownClientPageTests
     }
 
     [Fact]
+    public void OverlongHostedPattern_PassesThrough()
+    {
+        string clientId = "umbraco-" + new string('x', 200) + "-mcp-hosted";
+        Assert.False(HostedMcpUnknownClientPage.IsHostedPattern(clientId));
+        Assert.Equal(
+            UnknownClientOutcome.PassThrough,
+            HostedMcpUnknownClientPage.Decide(clientId, new HostedMcpOptions(), _ => false).Outcome);
+    }
+
+    [Fact]
+    public void EveryConventionClientId_FitsTheLengthCap()
+    {
+        foreach (ProductDefinition product in ProductCatalog.Products)
+        {
+            foreach (string variant in product.Variants)
+            {
+                string id = variant == ProductCatalog.SingleMcpVariant
+                    ? $"umbraco-{product.Key}-mcp-hosted"
+                    : $"umbraco-{product.Key}-{variant}-mcp-hosted";
+                Assert.True(HostedMcpUnknownClientPage.IsHostedPattern(id), id);
+            }
+        }
+    }
+
+    [Fact]
     public void ConventionIds_RoundTripForEveryCatalogClient()
     {
         var text = new StringBuilder();
