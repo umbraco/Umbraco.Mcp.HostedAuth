@@ -1,0 +1,2 @@
+Generic
+This site isn't set up for this MCP server. Umbraco.Mcp.HostedAuth may need upgrading.
