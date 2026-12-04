@@ -8,8 +8,10 @@ opposed to using the package — package docs live in [README.md](README.md).
 One package, one NuGet `PackageId` (`Umbraco.Mcp.HostedAuth`), shipped from
 **three independent version lines** in the same repo:
 
-- `main` / `dev` — CMS 19, net11.0 (`Umbraco.Cms.Api.Management [19.0.0-rc1, 20.0.0)`)
-- `v18/main` / `v18/dev` — CMS 18 (`Umbraco.Cms.Api.Management [18.0.0, 19.0.0)`)
+- `main` / `dev` — CMS 18 (`Umbraco.Cms.Api.Management [18.0.0, 19.0.0)`)
+- `v19/main` / `v19/dev` — CMS 19, net11.0 (`Umbraco.Cms.Api.Management [19.0.0-rc1, 20.0.0)`).
+  Prerelease line (beta/rc) while CMS 19 is in RC; its GitHub Releases are
+  marked prerelease. Replaces the old parked `release/19.0.0-beta.1` branch.
 - `v17/main` / `v17/dev` — CMS 17 (`Umbraco.Cms.Api.Management [17.3.0, 18.0.0)`)
 
 All lines publish under the same `PackageId`, so they're versions of **one**
@@ -53,15 +55,15 @@ After any change to `Directory.Build.props`
 Full mechanics: the `release-flow` skill / `references/gitflow.md`. Repo
 specifics:
 
-- Day-to-day work branches off `dev` (or `v18/dev` / `v17/dev`), PRs back into it,
+- Day-to-day work branches off `dev` (or `v19/dev` / `v17/dev`), PRs back into it,
   **squash merge**.
 - A release branches off `dev` into `release/<version>`. **The only file that
   needs a version bump is `Directory.Build.props`'s `<Version>`** — nothing
   else hardcodes it. PR into `main` with a **merge commit, not squash** — the
   tag automation and the main→dev sync both key off that commit.
-- Landing on `main` (or `v18/main` / `v17/main`) triggers, in order:
+- Landing on `main` (or `v19/main` / `v17/main`) triggers, in order:
   1. `build/azure-pipelines.yml`'s `Publish` stage → the `umbracoprereleases`
-     MyGet feed. Fires on every push to `main`/`v18/main`/`v17/main`, which
+     MyGet feed. Fires on every push to `main`/`v19/main`/`v17/main`, which
      under gitflow means every merged release, not every commit.
   2. `.github/workflows/release-tag.yml` → tags `v<version>` + creates a
      GitHub Release. Idempotent — a no-op if `<Version>` didn't change.
@@ -69,7 +71,7 @@ specifics:
      stage → nuget.org, via the `Nuget` Azure DevOps service connection
      (same ApiKey/`NuGetCommand@2`/windows-latest pattern as the MyGet push).
   4. `.github/workflows/sync-main-to-dev.yml` → opens a PR merging `main`
-     back into `dev` (or `v18/main` into `v18/dev`, `v17/main` into
+     back into `dev` (or `v19/main` into `v19/dev`, `v17/main` into
      `v17/dev`), so the version bump
      doesn't strand there.
 - Publishing to nuget.org (the package is tagged `umbraco-marketplace`) is
@@ -96,4 +98,4 @@ specifics:
   result against the pre-merge branch tip for `src/**`, the `.csproj`, and
   `build/azure-pipelines.yml` before pushing.
 - Only `main` carries `umbraco-marketplace.json` — don't add a copy on
-  `v18/main` or `v17/main`.
+  `v19/main` or `v17/main`.
