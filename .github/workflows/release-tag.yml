@@ -43,4 +43,6 @@ jobs:
           VERSION="v${{ steps.v.outputs.version }}"
           git tag "$VERSION"
           git push origin "$VERSION"
-          gh release create "$VERSION" --title "$VERSION" --generate-notes
+          # --latest=false: main (the newest CMS major) keeps the repo's
+          # "Latest" release; a 17.x patch must not take it.
+          gh release create "$VERSION" --title "$VERSION" --generate-notes --latest=false
