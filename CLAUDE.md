@@ -9,9 +9,9 @@ One package, one NuGet `PackageId` (`Umbraco.Mcp.HostedAuth`), shipped from
 **three independent version lines** in the same repo:
 
 - `main` / `dev` — CMS 18 (`Umbraco.Cms.Api.Management [18.0.0, 19.0.0)`)
-- `v19/main` / `v19/dev` — CMS 19, net11.0 (`Umbraco.Cms.Api.Management [19.0.0-rc1, 20.0.0)`).
-  Prerelease line (beta/rc) while CMS 19 is in RC; its GitHub Releases are
-  marked prerelease. Replaces the old parked `release/19.0.0-beta.1` branch.
+- `v19/main` / `v19/dev` — CMS 19, net11.0 (`Umbraco.Cms.Api.Management [19.0.0, 20.0.0)`).
+  A hyphenated `<Version>` (beta/rc) still gets a GitHub Release marked
+  prerelease. Replaces the old parked `release/19.0.0-beta.1` branch.
 - `v17/main` / `v17/dev` — CMS 17 (`Umbraco.Cms.Api.Management [17.3.0, 18.0.0)`)
 
 All lines publish under the same `PackageId`, so they're versions of **one**

@@ -27,9 +27,8 @@
          OpenIddict abstractions (IOpenIddictApplicationManager / IOpenIddictTokenManager)
          transitively. This is the Umbraco 19 line (net11.0); the 18 and 17
          lines live on the v18/main and v17/main branches. Min-bounded so the
-         consuming project's CMS version wins; the lower bound is the first 19
-         release candidate so the package restores before 19.0.0 ships. -->
-    <PackageReference Include="Umbraco.Cms.Api.Management" Version="[19.0.0-rc1, 20.0.0)" />
+         consuming project's CMS version wins. -->
+    <PackageReference Include="Umbraco.Cms.Api.Management" Version="[19.0.0, 20.0.0)" />
   </ItemGroup>
 
 </Project>
