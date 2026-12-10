@@ -43,4 +43,8 @@ jobs:
           VERSION="v${{ steps.v.outputs.version }}"
           git tag "$VERSION"
           git push origin "$VERSION"
-          gh release create "$VERSION" --title "$VERSION" --generate-notes
+          # A hyphenated version (19.1.0-rc.1, -beta.N) is a prerelease, so it
+          # doesn't become the repo's "Latest" release.
+          PRERELEASE=""
+          case "$VERSION" in *-*) PRERELEASE="--prerelease" ;; esac
+          gh release create "$VERSION" --title "$VERSION" --generate-notes $PRERELEASE
