@@ -1,7 +1,7 @@
 # Build and test every pull request.
 #
 # The Azure pipeline (build/azure-pipelines.yml) has `pr: none` and only builds
-# main / v17/main / tags, so without this a PR has no checks at all. The
+# main / v18/main / v17/main / tags, so without this a PR has no checks at all. The
 # auto-release loop requires green CI on the release PR before it merges, tags
 # and publishes, so release PRs paused with nothing to gate on (#52, #53).
 #
@@ -37,7 +37,8 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
+          dotnet-quality: preview
 
       - name: Build
         run: dotnet build src/Umbraco.Mcp.HostedAuth/Umbraco.Mcp.HostedAuth.csproj --configuration Release
