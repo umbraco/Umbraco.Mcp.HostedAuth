@@ -24,8 +24,8 @@ see [Self-hosted](#self-hosted) for what changes when there's no
 
 ## Requirements
 
-- Umbraco CMS **18.x** (this is the Umbraco 18 line; for CMS 17 use a
-  `0.7.x` release from the `v17/main` branch). Requires
+- Umbraco CMS **18.x** (this is the Umbraco 18 line, released from `v18/main`;
+  use a 19.x release for CMS 19 and a 17.x release for CMS 17). Requires
   `SecuritySettings.GetUserAllowConcurrentLogins`, present throughout 18.x.
 - On Umbraco **Cloud**, the cold-start SSO fix relies on the
   `Umbraco.UmbracoId` external login scheme registered by `Umbraco.Cloud.Cms`,
