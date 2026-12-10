@@ -8,15 +8,15 @@
 #                     is an ApiKey type, which only NuGetCommand@2 (nuget.exe) can consume
 #                     — and nuget.exe needs Mono on Linux (removed from ubuntu 24.04), so
 #                     the tiny push step runs on Windows where nuget.exe is native.
-#                     Fires on every push to main (i.e. every merged release PR, under
-#                     the repo's gitflow — main is protected, so this is release traffic
+#                     Fires on every push to v18/main (i.e. every merged release PR, under
+#                     the repo's gitflow — v18/main is protected, so this is release traffic
 #                     only, not every commit).
 #   PublishNuGetOrg - pushes to nuget.org via the "Nuget" service connection (same
 #                     ApiKey-type / NuGetCommand@2 / windows-latest pattern as the MyGet
 #                     push above, and why). Fires on the v<version> tag that
 #                     .github/workflows/release-tag.yml creates once a release lands on
-#                     main — a separate pipeline run from the branch-push run above, since
-#                     a tag push's Build.SourceBranch is refs/tags/..., not refs/heads/main.
+#                     v18/main — a separate pipeline run from the branch-push run above, since
+#                     a tag push's Build.SourceBranch is refs/tags/..., not refs/heads/v18/main.
 #
 # Add an approval on the 'umbracoprereleases' environment (Pipelines ->
 # Environments) if you want a manual gate before publishing.
@@ -26,14 +26,14 @@
 # This file lives at build/azure-pipelines.yml, not the repo root. The Azure
 # DevOps pipeline definition's own "YAML file path" setting (Pipeline -> Edit
 # -> ... -> Triggers, or `az pipelines update --yaml-path`) must point here —
-# update it once this change actually reaches main, not before: that setting
-# is shared by every branch the pipeline builds, and until this lands on
-# main the live pipeline still needs it at the old root path.
+# update it once this change actually reaches v18/main, not before: that
+# setting is shared by every branch the pipeline builds, and until this lands
+# on v18/main the live pipeline still needs it at the old root path.
 
 trigger:
   branches:
     include:
-      - main
+      - v18/main
   tags:
     include:
       - v*
@@ -87,7 +87,7 @@ stages:
   - stage: Publish
     displayName: Publish to umbracoprereleases
     dependsOn: Build
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/v18/main'))
     jobs:
       - job: Push
         displayName: Push to MyGet

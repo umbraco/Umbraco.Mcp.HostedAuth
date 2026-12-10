@@ -1,6 +1,6 @@
 # Tags + creates a GitHub Release when the version on Directory.Build.props
-# changes on main. Idempotent: skips if that tag already exists, so it only
-# actually fires when a release PR (release/<version> -> main) lands.
+# changes on v18/main. Idempotent: skips if that tag already exists, so it
+# only actually fires when a release PR (release/<version> -> v18/main) lands.
 #
 # The pushed tag (v<version>) is what triggers azure-pipelines.yml's
 # PublishNuGetOrg stage.
@@ -9,7 +9,7 @@ name: release-tag
 
 on:
   push:
-    branches: [main]
+    branches: [v18/main]
 
 permissions:
   contents: write # push tags + create releases
@@ -43,4 +43,6 @@ jobs:
           VERSION="v${{ steps.v.outputs.version }}"
           git tag "$VERSION"
           git push origin "$VERSION"
-          gh release create "$VERSION" --title "$VERSION" --generate-notes
+          # --latest=false: main (the newest CMS major) keeps the repo's
+          # "Latest" release; an 18.x patch must not take it.
+          gh release create "$VERSION" --title "$VERSION" --generate-notes --latest=false

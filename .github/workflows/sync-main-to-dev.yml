@@ -1,13 +1,13 @@
-# After a release lands on main, merge main back into dev so dev picks up
-# the version bump and any release-branch fixes. Opens (or updates) a PR
-# from chore/merge-main-to-dev into dev rather than pushing directly, so the
-# merge still goes through review + CI.
+# After a release lands on v18/main, merge v18/main back into v18/dev so
+# v18/dev picks up the version bump and any release-branch fixes. Opens (or
+# updates) a PR from chore/merge-v18main-to-v18dev into v18/dev rather than
+# pushing directly, so the merge still goes through review + CI.
 
-name: sync-main-to-dev
+name: sync-v18main-to-v18dev
 
 on:
   push:
-    branches: [main]
+    branches: [v18/main]
 
 permissions:
   contents: write
@@ -21,23 +21,23 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Open or update a main -> dev sync PR
+      - name: Open or update a v18/main -> v18/dev sync PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          BRANCH=chore/merge-main-to-dev
-          git fetch origin dev main
-          git checkout -B "$BRANCH" origin/main
+          BRANCH=chore/merge-v18main-to-v18dev
+          git fetch origin v18/dev v18/main
+          git checkout -B "$BRANCH" origin/v18/main
           git push -f origin "$BRANCH"
 
           # create the PR if one isn't already open for this branch
           if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')" ]; then
-            gh pr create --base dev --head "$BRANCH" \
-              --title "chore: merge main into dev" \
-              --body  "Automated sync of release commits from main back into dev."
+            gh pr create --base v18/dev --head "$BRANCH" \
+              --title "chore: merge v18/main into v18/dev" \
+              --body  "Automated sync of release commits from v18/main back into v18/dev."
           else
             echo "sync PR already open for $BRANCH — nothing to do"
           fi
