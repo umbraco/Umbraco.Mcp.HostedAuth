@@ -126,4 +126,12 @@ public sealed class ClientOverrideOptions
     /// <see cref="ProductCatalog.Routers"/> origins for this client).
     /// </summary>
     public string[]? Origins { get; set; }
+
+    /// <summary>
+    /// Worker origins added on top of the client's origin list (the
+    /// convention-derived list, or <see cref="Origins"/> when that is set).
+    /// Use this to let one site also accept a test or staging worker without
+    /// restating the official origins. Duplicates and blank entries are ignored.
+    /// </summary>
+    public string[]? AdditionalOrigins { get; set; }
 }

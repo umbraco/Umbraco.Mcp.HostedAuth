@@ -137,6 +137,7 @@ carve-out) works exactly as it does on Cloud.
 | `Products.{key}.Clients.{variant}.ClientId` | `umbraco-{key}-{variant}-mcp-hosted` | Cloud only. Override when the deployed worker's id differs. |
 | `Products.{key}.Clients.{variant}.DisplayName` | *(derived)* | Cloud only. OpenIddict display name. |
 | `Products.{key}.Clients.{variant}.Origins` | *(derived)* | Cloud only. Replaces the convention-derived origin list. |
+| `Products.{key}.Clients.{variant}.AdditionalOrigins` | *(empty)* | Cloud only. Origins added on top of the client's list (derived, or `Origins` when set), e.g. a test worker for one site. |
 
 For a single-MCP product (Forms, Automate), use `default` as the variant key,
 e.g. `Products.forms.Clients.default.ClientId`.

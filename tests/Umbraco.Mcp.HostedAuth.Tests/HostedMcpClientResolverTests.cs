@@ -58,6 +58,25 @@ public class HostedMcpClientResolverTests
     }
 
     [Fact]
+    public void Cloud_AdditionalOrigins()
+    {
+        HostedMcpOptions options = AllProductsEnabled();
+        // Appended to the convention list; a duplicate and a blank entry are dropped.
+        options.Products["cms"].Clients["editor"] = new ClientOverrideOptions
+        {
+            AdditionalOrigins = ["https://smoke-editor.example.workers.dev", "https://cms.editor.19.mcp.umbraco.ai", " "],
+        };
+        // Appended to an explicit Origins list too.
+        options.Products["forms"].Clients[ProductCatalog.SingleMcpVariant] = new ClientOverrideOptions
+        {
+            Origins = ["https://forms.example.com"],
+            AdditionalOrigins = ["https://smoke-forms.example.workers.dev"],
+        };
+
+        Snapshot.Match(Format(HostedMcpClientResolver.Resolve(options, HostedMcpMode.Cloud)));
+    }
+
+    [Fact]
     public void SelfHosted_ReturnsConfiguredClients()
     {
         var options = new HostedMcpOptions
