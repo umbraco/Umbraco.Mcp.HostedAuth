@@ -167,8 +167,11 @@ public static class HostedMcpClientResolver
         string displayName = over?.DisplayName
             ?? $"Umbraco {string.Join(' ', NameParts(product, variant).Select(Capitalize))} MCP Worker";
 
-        IReadOnlyList<string> origins = over?.Origins
-            ?? ConventionOrigins(product, variant, major);
+        IReadOnlyList<string> origins = (over?.Origins ?? ConventionOrigins(product, variant, major))
+            .Concat(over?.AdditionalOrigins ?? [])
+            .Where(origin => !string.IsNullOrWhiteSpace(origin))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
         return new ResolvedMcpClient(clientId, displayName, origins);
     }
